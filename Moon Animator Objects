@@ -1,279 +1,603 @@
 --[[
-    🌓 Moon Objects Animator Lite 🌓
-    Advanced fluid object animation tool
-    Compatible with most Roblox executors
+    🔥 Moon Objects Animator Lite v3.0 🔥
+    Orange Theme Edition with Blender-Level Animation
     
     Features:
-    - Multi-language support (BR, US, ES, RU)
-    - Real-time FPS counter
-    - Multiple animation styles
-    - Button click sounds
+    - Multi-language support (EN, PT-BR, ES, RU)
+    - Advanced easing functions
     - Blender-quality interpolation
-    - Server optimization tools
+    - FPS counter
+    - Sound effects
+    - Smooth UI
 ]]
 
--- Services
+-- ═══════════════════════════════════════════════════════
+-- SERVICES
+-- ═══════════════════════════════════════════════════════
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local SoundService = game:GetService("SoundService")
 
--- Player Setup
+-- ═══════════════════════════════════════════════════════
+-- PLAYER SETUP
+-- ═══════════════════════════════════════════════════════
 local Player = Players.LocalPlayer
 local PlayerGui = Player:WaitForChild("PlayerGui")
 
--- Kill existing GUI
+-- Kill existing GUI if re-running
 if PlayerGui:FindFirstChild("MoonObjectsAnimatorLite") then
     PlayerGui:FindFirstChild("MoonObjectsAnimatorLite"):Destroy()
 end
 
 -- ═══════════════════════════════════════════════════════
--- SETTINGS & STATE
+-- CONFIGURATION
 -- ═══════════════════════════════════════════════════════
-
-local Settings = {
-    Language = "en",
-    AnimationStyle = "Cubic",
-    EasingDirection = "InOut"
-}
-
-local State = {
-    targetObject = nil,
-    isRecording = false,
-    isPlaying = false,
-    keyframes = {},
-    recordingConnection = nil,
-    playbackConnection = nil,
-    recordingStartTime = 0,
-    fps = 0,
-    fpsUpdateTime = 0,
-    frameCount = 0
+local Config = {
+    Version = "3.0",
+    Language = "EN",
+    EasingStyle = "Cubic",
+    EasingDirection = "InOut",
+    RecordFPS = 60,
+    PlaybackSpeed = 1,
+    LoopEnabled = false,
+    LoopDuration = 0,
+    SoundEnabled = true
 }
 
 -- ═══════════════════════════════════════════════════════
--- TRANSLATIONS
+-- ORANGE THEME COLORS 🔥
 -- ═══════════════════════════════════════════════════════
+local Colors = {
+    Background = Color3.fromRGB(25, 25, 30),
+    Secondary = Color3.fromRGB(35, 35, 42),
+    Tertiary = Color3.fromRGB(45, 45, 55),
+    Accent = Color3.fromRGB(65, 60, 75),
+    
+    -- Orange Highlights
+    Orange = Color3.fromRGB(255, 140, 50),
+    OrangeDark = Color3.fromRGB(200, 100, 30),
+    OrangeLight = Color3.fromRGB(255, 180, 100),
+    OrangeGlow = Color3.fromRGB(255, 160, 70),
+    
+    -- Text
+    Text = Color3.fromRGB(245, 245, 250),
+    TextDim = Color3.fromRGB(160, 160, 175),
+    TextMuted = Color3.fromRGB(100, 100, 115),
+    
+    -- Status Colors
+    Success = Color3.fromRGB(80, 200, 120),
+    Error = Color3.fromRGB(240, 80, 80),
+    Warning = Color3.fromRGB(255, 200, 80),
+    Recording = Color3.fromRGB(255, 80, 80),
+    Playing = Color3.fromRGB(80, 200, 120),
+    
+    -- Buttons
+    ButtonPrimary = Color3.fromRGB(255, 130, 50),
+    ButtonHover = Color3.fromRGB(255, 160, 80),
+    ButtonSecondary = Color3.fromRGB(60, 60, 75),
+    ButtonSecondaryHover = Color3.fromRGB(80, 80, 100)
+}
 
-local Translations = {
-    en = {
+-- ═══════════════════════════════════════════════════════
+-- LOCALIZATION SYSTEM 🌍
+-- ═══════════════════════════════════════════════════════
+local Languages = {
+    EN = {
         title = "Moon Objects Animator Lite",
         status = "Status",
-        waiting = "⏳ Waiting for object name...",
+        waiting = "Waiting for object name...",
         objectSelection = "Object Selection",
         enterName = "Enter Part/Model/Folder name...",
         search = "🔍 Search in Workspace",
         recording = "Animation Recording",
-        startRec = "⏺️ Start Recording",
-        stopRec = "⏹️ Stop Recording",
-        clear = "🗑️ Clear Keyframes",
-        keyframes = "📊 Keyframes: ",
+        startRecord = "⏺️ Start Recording",
+        stopRecord = "⏹️ Stop Recording",
+        clearKeyframes = "🗑️ Clear Keyframes",
+        keyframes = "📊 Keyframes",
         playback = "Animation Playback",
         play = "▶️ Play Animation",
-        stopPlay = "⏹️ Stop Playback",
-        speed = "🏃 Playback Speed:",
+        stop = "⏹️ Stop Playback",
+        speed = "🏃 Playback Speed",
         loopSettings = "Loop Settings",
         enableLoop = "🔁 Enable Looping",
-        loopDuration = "⏱️ Loop Duration (seconds, 0 = infinite):",
+        loopDuration = "⏱️ Loop Duration (0 = infinite)",
         export = "Export Animation",
         exportDesc = "📤 Export generates ServerScriptService code",
         exportBtn = "📋 Export & Copy to Clipboard",
         settings = "⚙️ Settings",
         language = "🌍 Language",
-        animStyle = "🎨 Animation Style",
-        easing = "📈 Easing Direction",
+        animStyle = "🎬 Animation Style",
+        easeDir = "↔️ Easing Direction",
+        fps = "📊 FPS",
+        sounds = "🔊 Sounds",
+        tutorial = "📖 Tutorial",
+        showTutorial = "📖 Show/Hide Tutorial",
+        animating = "✅ Animating",
+        notFound = "❌ Object not found",
+        recordingStatus = "🔴 RECORDING - Move your object!",
+        recordComplete = "✅ Recording complete!",
         noObject = "❌ No object selected!",
-        recordingMsg = "🔴 RECORDING - Move your object!",
-        recordComplete = "✅ Recording complete! ",
         needKeyframes = "❌ Need at least 2 keyframes!",
-        playing = "▶️ Playing animation...",
+        playingStatus = "▶️ Playing animation...",
         stopped = "⏹️ Playback stopped",
-        enterObjName = "❌ Please enter an object name!",
-        animating = "✅ Animating ",
-        notFound = "❌ Object '",
-        notFound2 = "' not found!",
-        recordFirst = "❌ Record an animation first!",
         copied = "✅ Copied to clipboard!",
-        clipboardNA = "⚠️ Clipboard not available - check console",
         cleared = "🗑️ Keyframes cleared!",
-        fps = "FPS: ",
-        optimizeCopied = "⚡ Server optimization script copied!"
+        enterNameError = "❌ Please enter an object name!",
+        tutorialText = [[
+🔥 HOW TO USE MOON ANIMATOR LITE 🔥
+
+1️⃣ FIND YOUR OBJECT
+   • Enter the exact name of your Part, Model, or Folder
+   • Click "Search in Workspace"
+   • Status will show "Animating [name]" if found
+
+2️⃣ RECORD ANIMATION
+   • Move/rotate your object in Studio or game
+   • Click "Start Recording" when ready
+   • Move the object to create keyframes
+   • Click "Stop Recording" when done
+
+3️⃣ TEST YOUR ANIMATION
+   • Click "Play Animation" to preview
+   • Adjust playback speed if needed
+   • Enable looping for repeated playback
+
+4️⃣ EXPORT YOUR ANIMATION
+   • Configure loop settings
+   • Click "Export & Copy to Clipboard"
+   • Paste the code in ServerScriptService
+   • The animation will play automatically!
+
+💡 TIPS:
+   • Use different easing styles for unique effects
+   • Elastic creates bouncy animations
+   • Cubic is smooth and natural
+   • Record slow movements for better quality
+]]
     },
-    pt = {
+    
+    PTBR = {
         title = "Moon Objects Animator Lite",
         status = "Status",
-        waiting = "⏳ Aguardando nome do objeto...",
+        waiting = "Aguardando nome do objeto...",
         objectSelection = "Seleção de Objeto",
-        enterName = "Digite o nome Part/Model/Folder...",
+        enterName = "Digite o nome da Part/Model/Folder...",
         search = "🔍 Buscar no Workspace",
         recording = "Gravação de Animação",
-        startRec = "⏺️ Iniciar Gravação",
-        stopRec = "⏹️ Parar Gravação",
-        clear = "🗑️ Limpar Keyframes",
-        keyframes = "📊 Keyframes: ",
+        startRecord = "⏺️ Iniciar Gravação",
+        stopRecord = "⏹️ Parar Gravação",
+        clearKeyframes = "🗑️ Limpar Keyframes",
+        keyframes = "📊 Keyframes",
         playback = "Reprodução de Animação",
         play = "▶️ Reproduzir Animação",
-        stopPlay = "⏹️ Parar Reprodução",
-        speed = "🏃 Velocidade:",
+        stop = "⏹️ Parar Reprodução",
+        speed = "🏃 Velocidade de Reprodução",
         loopSettings = "Configurações de Loop",
-        enableLoop = "🔁 Ativar Loop",
-        loopDuration = "⏱️ Duração do Loop (segundos, 0 = infinito):",
+        enableLoop = "🔁 Habilitar Loop",
+        loopDuration = "⏱️ Duração do Loop (0 = infinito)",
         export = "Exportar Animação",
-        exportDesc = "📤 Exportar gera código ServerScriptService",
-        exportBtn = "📋 Exportar & Copiar",
+        exportDesc = "📤 Exporta código para ServerScriptService",
+        exportBtn = "📋 Exportar e Copiar",
         settings = "⚙️ Configurações",
         language = "🌍 Idioma",
-        animStyle = "🎨 Estilo de Animação",
-        easing = "📈 Direção de Easing",
+        animStyle = "🎬 Estilo de Animação",
+        easeDir = "↔️ Direção do Easing",
+        fps = "📊 FPS",
+        sounds = "🔊 Sons",
+        tutorial = "📖 Tutorial",
+        showTutorial = "📖 Mostrar/Ocultar Tutorial",
+        animating = "✅ Animando",
+        notFound = "❌ Objeto não encontrado",
+        recordingStatus = "🔴 GRAVANDO - Mova seu objeto!",
+        recordComplete = "✅ Gravação completa!",
         noObject = "❌ Nenhum objeto selecionado!",
-        recordingMsg = "🔴 GRAVANDO - Mova seu objeto!",
-        recordComplete = "✅ Gravação completa! ",
-        needKeyframes = "❌ Necessário pelo menos 2 keyframes!",
-        playing = "▶️ Reproduzindo animação...",
+        needKeyframes = "❌ Precisa de pelo menos 2 keyframes!",
+        playingStatus = "▶️ Reproduzindo animação...",
         stopped = "⏹️ Reprodução parada",
-        enterObjName = "❌ Por favor digite um nome de objeto!",
-        animating = "✅ Animando ",
-        notFound = "❌ Objeto '",
-        notFound2 = "' não encontrado!",
-        recordFirst = "❌ Grave uma animação primeiro!",
-        copied = "✅ Copiado para área de transferência!",
-        clipboardNA = "⚠️ Área de transferência indisponível - veja console",
+        copied = "✅ Copiado para a área de transferência!",
         cleared = "🗑️ Keyframes limpos!",
-        fps = "FPS: ",
-        optimizeCopied = "⚡ Script de otimização copiado!"
+        enterNameError = "❌ Por favor, digite um nome de objeto!",
+        tutorialText = [[
+🔥 COMO USAR O MOON ANIMATOR LITE 🔥
+
+1️⃣ ENCONTRE SEU OBJETO
+   • Digite o nome exato da Part, Model ou Folder
+   • Clique em "Buscar no Workspace"
+   • O status mostrará "Animando [nome]" se encontrado
+
+2️⃣ GRAVE A ANIMAÇÃO
+   • Mova/rotacione seu objeto no Studio ou jogo
+   • Clique em "Iniciar Gravação" quando estiver pronto
+   • Mova o objeto para criar keyframes
+   • Clique em "Parar Gravação" quando terminar
+
+3️⃣ TESTE SUA ANIMAÇÃO
+   • Clique em "Reproduzir Animação" para visualizar
+   • Ajuste a velocidade de reprodução se necessário
+   • Habilite o loop para reprodução repetida
+
+4️⃣ EXPORTE SUA ANIMAÇÃO
+   • Configure as opções de loop
+   • Clique em "Exportar e Copiar"
+   • Cole o código no ServerScriptService
+   • A animação será executada automaticamente!
+
+💡 DICAS:
+   • Use diferentes estilos de easing para efeitos únicos
+   • Elastic cria animações elásticas
+   • Cubic é suave e natural
+   • Grave movimentos lentos para melhor qualidade
+]]
     },
-    es = {
+    
+    ES = {
         title = "Moon Objects Animator Lite",
         status = "Estado",
-        waiting = "⏳ Esperando nombre del objeto...",
+        waiting = "Esperando nombre del objeto...",
         objectSelection = "Selección de Objeto",
-        enterName = "Ingrese nombre Part/Model/Folder...",
+        enterName = "Ingresa nombre de Part/Model/Folder...",
         search = "🔍 Buscar en Workspace",
         recording = "Grabación de Animación",
-        startRec = "⏺️ Iniciar Grabación",
-        stopRec = "⏹️ Detener Grabación",
-        clear = "🗑️ Limpiar Keyframes",
-        keyframes = "📊 Keyframes: ",
+        startRecord = "⏺️ Iniciar Grabación",
+        stopRecord = "⏹️ Detener Grabación",
+        clearKeyframes = "🗑️ Limpiar Keyframes",
+        keyframes = "📊 Keyframes",
         playback = "Reproducción de Animación",
         play = "▶️ Reproducir Animación",
-        stopPlay = "⏹️ Detener Reproducción",
-        speed = "🏃 Velocidad:",
+        stop = "⏹️ Detener Reproducción",
+        speed = "🏃 Velocidad de Reproducción",
         loopSettings = "Configuración de Bucle",
-        enableLoop = "🔁 Activar Bucle",
-        loopDuration = "⏱️ Duración del Bucle (segundos, 0 = infinito):",
+        enableLoop = "🔁 Habilitar Bucle",
+        loopDuration = "⏱️ Duración del Bucle (0 = infinito)",
         export = "Exportar Animación",
-        exportDesc = "📤 Exportar genera código ServerScriptService",
+        exportDesc = "📤 Exporta código para ServerScriptService",
         exportBtn = "📋 Exportar y Copiar",
         settings = "⚙️ Configuración",
         language = "🌍 Idioma",
-        animStyle = "🎨 Estilo de Animación",
-        easing = "📈 Dirección de Easing",
-        noObject = "❌ No hay objeto seleccionado!",
-        recordingMsg = "🔴 GRABANDO - ¡Mueve tu objeto!",
-        recordComplete = "✅ Grabación completa! ",
-        needKeyframes = "❌ Se necesitan al menos 2 keyframes!",
-        playing = "▶️ Reproduciendo animación...",
+        animStyle = "🎬 Estilo de Animación",
+        easeDir = "↔️ Dirección de Easing",
+        fps = "📊 FPS",
+        sounds = "🔊 Sonidos",
+        tutorial = "📖 Tutorial",
+        showTutorial = "📖 Mostrar/Ocultar Tutorial",
+        animating = "✅ Animando",
+        notFound = "❌ Objeto no encontrado",
+        recordingStatus = "🔴 GRABANDO - ¡Mueve tu objeto!",
+        recordComplete = "✅ ¡Grabación completa!",
+        noObject = "❌ ¡Ningún objeto seleccionado!",
+        needKeyframes = "❌ ¡Necesita al menos 2 keyframes!",
+        playingStatus = "▶️ Reproduciendo animación...",
         stopped = "⏹️ Reproducción detenida",
-        enterObjName = "❌ Por favor ingrese un nombre de objeto!",
-        animating = "✅ Animando ",
-        notFound = "❌ Objeto '",
-        notFound2 = "' no encontrado!",
-        recordFirst = "❌ Grabe una animación primero!",
-        copied = "✅ Copiado al portapapeles!",
-        clipboardNA = "⚠️ Portapapeles no disponible - revisar consola",
-        cleared = "🗑️ Keyframes limpiados!",
-        fps = "FPS: ",
-        optimizeCopied = "⚡ Script de optimización copiado!"
+        copied = "✅ ¡Copiado al portapapeles!",
+        cleared = "🗑️ ¡Keyframes limpiados!",
+        enterNameError = "❌ ¡Por favor ingresa un nombre de objeto!",
+        tutorialText = [[
+🔥 CÓMO USAR MOON ANIMATOR LITE 🔥
+
+1️⃣ ENCUENTRA TU OBJETO
+   • Ingresa el nombre exacto de tu Part, Model o Folder
+   • Haz clic en "Buscar en Workspace"
+   • El estado mostrará "Animando [nombre]" si se encuentra
+
+2️⃣ GRABA LA ANIMACIÓN
+   • Mueve/rota tu objeto en Studio o el juego
+   • Haz clic en "Iniciar Grabación" cuando estés listo
+   • Mueve el objeto para crear keyframes
+   • Haz clic en "Detener Grabación" cuando termines
+
+3️⃣ PRUEBA TU ANIMACIÓN
+   • Haz clic en "Reproducir Animación" para previsualizar
+   • Ajusta la velocidad si es necesario
+   • Habilita el bucle para reproducción repetida
+
+4️⃣ EXPORTA TU ANIMACIÓN
+   • Configura las opciones de bucle
+   • Haz clic en "Exportar y Copiar"
+   • Pega el código en ServerScriptService
+   • ¡La animación se reproducirá automáticamente!
+]]
     },
-    ru = {
+    
+    RU = {
         title = "Moon Objects Animator Lite",
         status = "Статус",
-        waiting = "⏳ Ожидание имени объекта...",
+        waiting = "Ожидание имени объекта...",
         objectSelection = "Выбор Объекта",
         enterName = "Введите имя Part/Model/Folder...",
         search = "🔍 Искать в Workspace",
         recording = "Запись Анимации",
-        startRec = "⏺️ Начать Запись",
-        stopRec = "⏹️ Остановить Запись",
-        clear = "🗑️ Очистить Keyframes",
-        keyframes = "📊 Keyframes: ",
+        startRecord = "⏺️ Начать Запись",
+        stopRecord = "⏹️ Остановить Запись",
+        clearKeyframes = "🗑️ Очистить Кейфреймы",
+        keyframes = "📊 Кейфреймы",
         playback = "Воспроизведение Анимации",
-        play = "▶️ Воспроизвести Анимацию",
-        stopPlay = "⏹️ Остановить Воспроизведение",
-        speed = "🏃 Скорость:",
+        play = "▶️ Воспроизвести",
+        stop = "⏹️ Остановить",
+        speed = "🏃 Скорость Воспроизведения",
         loopSettings = "Настройки Цикла",
         enableLoop = "🔁 Включить Цикл",
-        loopDuration = "⏱️ Длительность Цикла (секунды, 0 = бесконечно):",
+        loopDuration = "⏱️ Длительность Цикла (0 = бесконечно)",
         export = "Экспорт Анимации",
-        exportDesc = "📤 Экспорт генерирует код ServerScriptService",
-        exportBtn = "📋 Экспортировать и Копировать",
+        exportDesc = "📤 Экспорт генерирует код для ServerScriptService",
+        exportBtn = "📋 Экспорт и Копировать",
         settings = "⚙️ Настройки",
         language = "🌍 Язык",
-        animStyle = "🎨 Стиль Анимации",
-        easing = "📈 Направление Easing",
+        animStyle = "🎬 Стиль Анимации",
+        easeDir = "↔️ Направление Easing",
+        fps = "📊 FPS",
+        sounds = "🔊 Звуки",
+        tutorial = "📖 Руководство",
+        showTutorial = "📖 Показать/Скрыть Руководство",
+        animating = "✅ Анимация",
+        notFound = "❌ Объект не найден",
+        recordingStatus = "🔴 ЗАПИСЬ - Двигайте объект!",
+        recordComplete = "✅ Запись завершена!",
         noObject = "❌ Объект не выбран!",
-        recordingMsg = "🔴 ЗАПИСЬ - Двигайте объект!",
-        recordComplete = "✅ Запись завершена! ",
-        needKeyframes = "❌ Нужно минимум 2 keyframes!",
-        playing = "▶️ Воспроизведение анимации...",
+        needKeyframes = "❌ Нужно минимум 2 кейфрейма!",
+        playingStatus = "▶️ Воспроизведение...",
         stopped = "⏹️ Воспроизведение остановлено",
-        enterObjName = "❌ Пожалуйста введите имя объекта!",
-        animating = "✅ Анимация ",
-        notFound = "❌ Объект '",
-        notFound2 = "' не найден!",
-        recordFirst = "❌ Сначала запишите анимацию!",
         copied = "✅ Скопировано в буфер обмена!",
-        clipboardNA = "⚠️ Буфер обмена недоступен - проверьте консоль",
-        cleared = "🗑️ Keyframes очищены!",
-        fps = "FPS: ",
-        optimizeCopied = "⚡ Скрипт оптимизации скопирован!"
+        cleared = "🗑️ Кейфреймы очищены!",
+        enterNameError = "❌ Пожалуйста, введите имя объекта!",
+        tutorialText = [[
+🔥 КАК ИСПОЛЬЗОВАТЬ MOON ANIMATOR LITE 🔥
+
+1️⃣ НАЙДИТЕ ОБЪЕКТ
+   • Введите точное имя Part, Model или Folder
+   • Нажмите "Искать в Workspace"
+   • Статус покажет "Анимация [имя]" если найден
+
+2️⃣ ЗАПИШИТЕ АНИМАЦИЮ
+   • Двигайте/вращайте объект в Studio или игре
+   • Нажмите "Начать Запись" когда готовы
+   • Двигайте объект для создания кейфреймов
+   • Нажмите "Остановить Запись" когда закончите
+
+3️⃣ ПРОТЕСТИРУЙТЕ АНИМАЦИЮ
+   • Нажмите "Воспроизвести" для просмотра
+   • Настройте скорость при необходимости
+   • Включите цикл для повторного воспроизведения
+
+4️⃣ ЭКСПОРТИРУЙТЕ АНИМАЦИЮ
+   • Настройте параметры цикла
+   • Нажмите "Экспорт и Копировать"
+   • Вставьте код в ServerScriptService
+   • Анимация будет воспроизводиться автоматически!
+]]
     }
 }
 
-local function T(key)
-    return Translations[Settings.Language][key] or key
+local function GetText(key)
+    local lang = Languages[Config.Language] or Languages.EN
+    return lang[key] or Languages.EN[key] or key
 end
 
 -- ═══════════════════════════════════════════════════════
--- SOUND SYSTEM
+-- ADVANCED EASING FUNCTIONS (Blender-Quality)
 -- ═══════════════════════════════════════════════════════
+local EasingFunctions = {
+    -- Linear
+    Linear = function(t) return t end,
+    
+    -- Quadratic
+    QuadIn = function(t) return t * t end,
+    QuadOut = function(t) return t * (2 - t) end,
+    QuadInOut = function(t)
+        if t < 0.5 then return 2 * t * t end
+        return -1 + (4 - 2 * t) * t
+    end,
+    
+    -- Cubic (Smooth, natural movement)
+    CubicIn = function(t) return t * t * t end,
+    CubicOut = function(t)
+        t = t - 1
+        return t * t * t + 1
+    end,
+    CubicInOut = function(t)
+        if t < 0.5 then return 4 * t * t * t end
+        t = t - 1
+        return 4 * t * t * t + 1
+    end,
+    
+    -- Quartic
+    QuartIn = function(t) return t * t * t * t end,
+    QuartOut = function(t)
+        t = t - 1
+        return 1 - t * t * t * t
+    end,
+    QuartInOut = function(t)
+        if t < 0.5 then return 8 * t * t * t * t end
+        t = t - 1
+        return 1 - 8 * t * t * t * t
+    end,
+    
+    -- Quintic
+    QuintIn = function(t) return t * t * t * t * t end,
+    QuintOut = function(t)
+        t = t - 1
+        return t * t * t * t * t + 1
+    end,
+    QuintInOut = function(t)
+        if t < 0.5 then return 16 * t * t * t * t * t end
+        t = t - 1
+        return 16 * t * t * t * t * t + 1
+    end,
+    
+    -- Sinusoidal (Very smooth)
+    SineIn = function(t) return 1 - math.cos(t * math.pi / 2) end,
+    SineOut = function(t) return math.sin(t * math.pi / 2) end,
+    SineInOut = function(t) return -(math.cos(math.pi * t) - 1) / 2 end,
+    
+    -- Exponential
+    ExpoIn = function(t)
+        if t == 0 then return 0 end
+        return math.pow(2, 10 * (t - 1))
+    end,
+    ExpoOut = function(t)
+        if t == 1 then return 1 end
+        return 1 - math.pow(2, -10 * t)
+    end,
+    ExpoInOut = function(t)
+        if t == 0 then return 0 end
+        if t == 1 then return 1 end
+        if t < 0.5 then return math.pow(2, 20 * t - 10) / 2 end
+        return (2 - math.pow(2, -20 * t + 10)) / 2
+    end,
+    
+    -- Circular
+    CircIn = function(t) return 1 - math.sqrt(1 - t * t) end,
+    CircOut = function(t)
+        t = t - 1
+        return math.sqrt(1 - t * t)
+    end,
+    CircInOut = function(t)
+        if t < 0.5 then return (1 - math.sqrt(1 - 4 * t * t)) / 2 end
+        t = 2 * t - 2
+        return (math.sqrt(1 - t * t) + 1) / 2
+    end,
+    
+    -- Elastic (Bouncy, spring-like)
+    ElasticIn = function(t)
+        if t == 0 then return 0 end
+        if t == 1 then return 1 end
+        return -math.pow(2, 10 * t - 10) * math.sin((t * 10 - 10.75) * (2 * math.pi) / 3)
+    end,
+    ElasticOut = function(t)
+        if t == 0 then return 0 end
+        if t == 1 then return 1 end
+        return math.pow(2, -10 * t) * math.sin((t * 10 - 0.75) * (2 * math.pi) / 3) + 1
+    end,
+    ElasticInOut = function(t)
+        if t == 0 then return 0 end
+        if t == 1 then return 1 end
+        if t < 0.5 then
+            return -(math.pow(2, 20 * t - 10) * math.sin((20 * t - 11.125) * (2 * math.pi) / 4.5)) / 2
+        end
+        return (math.pow(2, -20 * t + 10) * math.sin((20 * t - 11.125) * (2 * math.pi) / 4.5)) / 2 + 1
+    end,
+    
+    -- Back (Overshoots then returns)
+    BackIn = function(t)
+        local s = 1.70158
+        return t * t * ((s + 1) * t - s)
+    end,
+    BackOut = function(t)
+        local s = 1.70158
+        t = t - 1
+        return t * t * ((s + 1) * t + s) + 1
+    end,
+    BackInOut = function(t)
+        local s = 1.70158 * 1.525
+        if t < 0.5 then
+            return (2 * t * t * ((s + 1) * 2 * t - s)) / 2
+        end
+        t = 2 * t - 2
+        return (t * t * ((s + 1) * t + s) + 2) / 2
+    end,
+    
+    -- Bounce
+    BounceOut = function(t)
+        if t < 1 / 2.75 then
+            return 7.5625 * t * t
+        elseif t < 2 / 2.75 then
+            t = t - 1.5 / 2.75
+            return 7.5625 * t * t + 0.75
+        elseif t < 2.5 / 2.75 then
+            t = t - 2.25 / 2.75
+            return 7.5625 * t * t + 0.9375
+        else
+            t = t - 2.625 / 2.75
+            return 7.5625 * t * t + 0.984375
+        end
+    end,
+    BounceIn = function(t)
+        return 1 - EasingFunctions.BounceOut(1 - t)
+    end,
+    BounceInOut = function(t)
+        if t < 0.5 then
+            return EasingFunctions.BounceIn(t * 2) / 2
+        end
+        return EasingFunctions.BounceOut(t * 2 - 1) / 2 + 0.5
+    end,
+    
+    -- Constant (No interpolation, snaps)
+    Constant = function(t)
+        if t < 1 then return 0 end
+        return 1
+    end
+}
 
+local function GetEasingFunction()
+    local style = Config.EasingStyle
+    local dir = Config.EasingDirection
+    
+    local funcName = style .. dir
+    if style == "Linear" or style == "Constant" then
+        funcName = style
+    end
+    
+    return EasingFunctions[funcName] or EasingFunctions.CubicInOut
+end
+
+-- Available easing styles for dropdown
+local EasingStyles = {
+    "Linear", "Quad", "Cubic", "Quart", "Quint",
+    "Sine", "Expo", "Circ", "Elastic", "Back", "Bounce", "Constant"
+}
+
+local EasingDirections = {"In", "Out", "InOut"}
+-- ═══════════════════════════════════════════════════════
+-- SOUND SYSTEM 🔊
+-- ═══════════════════════════════════════════════════════
 local ClickSound = Instance.new("Sound")
 ClickSound.SoundId = "rbxassetid://8919449656"
 ClickSound.Volume = 0.5
 ClickSound.Parent = SoundService
 
 local function PlayClickSound()
-    if ClickSound then
+    if Config.SoundEnabled then
         ClickSound:Play()
     end
 end
 
 -- ═══════════════════════════════════════════════════════
--- THEME COLORS (ORANGE THEME)
+-- ANIMATION SYSTEM VARIABLES
 -- ═══════════════════════════════════════════════════════
+local targetObject = nil
+local isRecording = false
+local isPlaying = false
+local keyframes = {}
+local recordingConnection = nil
+local recordingStartTime = 0
+local settingsOpen = false
+local fpsCounter = 0
+local lastFpsUpdate = 0
+local frameCount = 0
 
-local Colors = {
-    Background = Color3.fromRGB(25, 15, 10),
-    Secondary = Color3.fromRGB(40, 25, 15),
-    Accent = Color3.fromRGB(60, 35, 20),
-    Highlight = Color3.fromRGB(255, 140, 60),
-    Text = Color3.fromRGB(255, 220, 190),
-    TextDim = Color3.fromRGB(200, 150, 120),
-    Success = Color3.fromRGB(80, 200, 120),
-    Error = Color3.fromRGB(220, 80, 80),
-    Warning = Color3.fromRGB(255, 180, 80),
-    OrangeGlow = Color3.fromRGB(255, 150, 80),
-    ButtonPrimary = Color3.fromRGB(255, 120, 50),
-    ButtonHover = Color3.fromRGB(255, 150, 80),
-    Recording = Color3.fromRGB(255, 80, 60),
-    Playing = Color3.fromRGB(80, 200, 100)
-}
+-- UI References (will be populated)
+local UIElements = {}
 
+-- ═══════════════════════════════════════════════════════
+-- FPS COUNTER
+-- ═══════════════════════════════════════════════════════
+RunService.Heartbeat:Connect(function()
+    frameCount = frameCount + 1
+    local now = tick()
+    if now - lastFpsUpdate >= 1 then
+        fpsCounter = frameCount
+        frameCount = 0
+        lastFpsUpdate = now
+        
+        if UIElements.FPSLabel then
+            UIElements.FPSLabel.Text = "📊 FPS: " .. fpsCounter
+        end
+    end
+end)
 -- ═══════════════════════════════════════════════════════
 -- GUI CREATION
 -- ═══════════════════════════════════════════════════════
-
 local ScreenGui = Instance.new("ScreenGui")
 ScreenGui.Name = "MoonObjectsAnimatorLite"
 ScreenGui.ResetOnSpawn = false
@@ -283,8 +607,8 @@ ScreenGui.Parent = PlayerGui
 -- Main Frame
 local MainFrame = Instance.new("Frame")
 MainFrame.Name = "MainFrame"
-MainFrame.Size = UDim2.new(0, 420, 0, 580)
-MainFrame.Position = UDim2.new(0.5, -210, 0.5, -290)
+MainFrame.Size = UDim2.new(0, 440, 0, 550)
+MainFrame.Position = UDim2.new(0.5, -220, 0.5, -275)
 MainFrame.BackgroundColor3 = Colors.Background
 MainFrame.BorderSizePixel = 0
 MainFrame.ClipsDescendants = true
@@ -294,63 +618,24 @@ local MainCorner = Instance.new("UICorner")
 MainCorner.CornerRadius = UDim.new(0, 16)
 MainCorner.Parent = MainFrame
 
--- Outer Glow
+-- Orange Glow Effect
 local OuterGlow = Instance.new("ImageLabel")
 OuterGlow.Name = "OuterGlow"
-OuterGlow.Size = UDim2.new(1, 40, 1, 40)
-OuterGlow.Position = UDim2.new(0, -20, 0, -20)
+OuterGlow.Size = UDim2.new(1, 50, 1, 50)
+OuterGlow.Position = UDim2.new(0, -25, 0, -25)
 OuterGlow.BackgroundTransparency = 1
 OuterGlow.Image = "rbxassetid://5028857084"
 OuterGlow.ImageColor3 = Colors.OrangeGlow
-OuterGlow.ImageTransparency = 0.7
+OuterGlow.ImageTransparency = 0.8
 OuterGlow.ScaleType = Enum.ScaleType.Slice
 OuterGlow.SliceCenter = Rect.new(24, 24, 276, 276)
 OuterGlow.ZIndex = 0
 OuterGlow.Parent = MainFrame
 
--- Decorative gradient overlay
-local GradientOverlay = Instance.new("Frame")
-GradientOverlay.Name = "GradientOverlay"
-GradientOverlay.Size = UDim2.new(1, 0, 0, 200)
-GradientOverlay.Position = UDim2.new(0, 0, 0, 0)
-GradientOverlay.BackgroundTransparency = 0.95
-GradientOverlay.BorderSizePixel = 0
-GradientOverlay.ZIndex = 1
-GradientOverlay.Parent = MainFrame
-
-local Gradient = Instance.new("UIGradient")
-Gradient.Color = ColorSequence.new{
-    ColorSequenceKeypoint.new(0, Colors.OrangeGlow),
-    ColorSequenceKeypoint.new(1, Colors.Background)
-}
-Gradient.Rotation = 90
-Gradient.Parent = GradientOverlay
-
--- Animated accent lines
-local AccentLine1 = Instance.new("Frame")
-AccentLine1.Name = "AccentLine1"
-AccentLine1.Size = UDim2.new(0, 3, 0, 100)
-AccentLine1.Position = UDim2.new(0, 0, 0, 60)
-AccentLine1.BackgroundColor3 = Colors.OrangeGlow
-AccentLine1.BorderSizePixel = 0
-AccentLine1.BackgroundTransparency = 0.5
-AccentLine1.ZIndex = 2
-AccentLine1.Parent = MainFrame
-
-local AccentLine2 = Instance.new("Frame")
-AccentLine2.Name = "AccentLine2"
-AccentLine2.Size = UDim2.new(0, 3, 0, 120)
-AccentLine2.Position = UDim2.new(1, -3, 0, 80)
-AccentLine2.BackgroundColor3 = Colors.OrangeGlow
-AccentLine2.BorderSizePixel = 0
-AccentLine2.BackgroundTransparency = 0.5
-AccentLine2.ZIndex = 2
-AccentLine2.Parent = MainFrame
-
 -- Title Bar
 local TitleBar = Instance.new("Frame")
 TitleBar.Name = "TitleBar"
-TitleBar.Size = UDim2.new(1, 0, 0, 55)
+TitleBar.Size = UDim2.new(1, 0, 0, 50)
 TitleBar.BackgroundColor3 = Colors.Secondary
 TitleBar.BorderSizePixel = 0
 TitleBar.Parent = MainFrame
@@ -366,84 +651,50 @@ TitleFix.BackgroundColor3 = Colors.Secondary
 TitleFix.BorderSizePixel = 0
 TitleFix.Parent = TitleBar
 
--- Moon Icon
-local MoonIcon = Instance.new("TextLabel")
-MoonIcon.Size = UDim2.new(0, 40, 0, 40)
-MoonIcon.Position = UDim2.new(0, 12, 0.5, -20)
-MoonIcon.BackgroundTransparency = 1
-MoonIcon.Text = "🌓"
-MoonIcon.TextSize = 28
-MoonIcon.Parent = TitleBar
+-- Fire Icon
+local FireIcon = Instance.new("TextLabel")
+FireIcon.Name = "FireIcon"
+FireIcon.Size = UDim2.new(0, 40, 0, 40)
+FireIcon.Position = UDim2.new(0, 10, 0.5, -20)
+FireIcon.BackgroundTransparency = 1
+FireIcon.Text = "🔥"
+FireIcon.TextSize = 26
+FireIcon.Parent = TitleBar
 
--- Title Text
+-- Title
 local TitleText = Instance.new("TextLabel")
 TitleText.Name = "TitleText"
 TitleText.Size = UDim2.new(1, -180, 1, 0)
-TitleText.Position = UDim2.new(0, 55, 0, 0)
+TitleText.Position = UDim2.new(0, 50, 0, 0)
 TitleText.BackgroundTransparency = 1
-TitleText.Text = T("title")
+TitleText.Text = GetText("title")
 TitleText.TextColor3 = Colors.Text
 TitleText.TextSize = 16
 TitleText.Font = Enum.Font.GothamBold
 TitleText.TextXAlignment = Enum.TextXAlignment.Left
 TitleText.Parent = TitleBar
+UIElements.TitleText = TitleText
 
--- Version Label
+-- Version
 local VersionLabel = Instance.new("TextLabel")
-VersionLabel.Name = "VersionLabel"
-VersionLabel.Size = UDim2.new(0, 50, 0, 20)
-VersionLabel.Position = UDim2.new(0, 58, 0, 35)
+VersionLabel.Size = UDim2.new(0, 40, 0, 16)
+VersionLabel.Position = UDim2.new(0, 52, 0, 32)
 VersionLabel.BackgroundTransparency = 1
-VersionLabel.Text = "v1.0"
-VersionLabel.TextColor3 = Colors.TextDim
-VersionLabel.TextSize = 11
-VersionLabel.Font = Enum.Font.Gotham
+VersionLabel.Text = "v" .. Config.Version
+VersionLabel.TextColor3 = Colors.Orange
+VersionLabel.TextSize = 10
+VersionLabel.Font = Enum.Font.GothamBold
 VersionLabel.TextXAlignment = Enum.TextXAlignment.Left
 VersionLabel.Parent = TitleBar
-
--- FPS Counter (moved to bottom of title bar)
-local FPSLabel = Instance.new("TextLabel")
-FPSLabel.Name = "FPSLabel"
-FPSLabel.Size = UDim2.new(0, 70, 0, 22)
-FPSLabel.Position = UDim2.new(0, 58, 1, -28)
-FPSLabel.BackgroundColor3 = Colors.Accent
-FPSLabel.Text = "FPS: 60"
-FPSLabel.TextColor3 = Colors.Success
-FPSLabel.TextSize = 11
-FPSLabel.Font = Enum.Font.GothamBold
-FPSLabel.Parent = TitleBar
-
-local FPSCorner = Instance.new("UICorner")
-FPSCorner.CornerRadius = UDim.new(0, 6)
-FPSCorner.Parent = FPSLabel
-
--- Extras Button
-local ExtrasButton = Instance.new("TextButton")
-ExtrasButton.Name = "ExtrasButton"
-ExtrasButton.Size = UDim2.new(0, 36, 0, 36)
-ExtrasButton.Position = UDim2.new(1, -172, 0.5, -18)
-ExtrasButton.BackgroundColor3 = Colors.Highlight
-ExtrasButton.Text = "✨"
-ExtrasButton.TextColor3 = Colors.Text
-ExtrasButton.TextSize = 18
-ExtrasButton.Font = Enum.Font.GothamBold
-ExtrasButton.AutoButtonColor = false
-ExtrasButton.Parent = TitleBar
-
-local ExtrasCorner = Instance.new("UICorner")
-ExtrasCorner.CornerRadius = UDim.new(0, 10)
-ExtrasCorner.Parent = ExtrasButton
 
 -- Settings Button
 local SettingsButton = Instance.new("TextButton")
 SettingsButton.Name = "SettingsButton"
-SettingsButton.Size = UDim2.new(0, 36, 0, 36)
-SettingsButton.Position = UDim2.new(1, -130, 0.5, -18)
-SettingsButton.BackgroundColor3 = Colors.ButtonPrimary
+SettingsButton.Size = UDim2.new(0, 34, 0, 34)
+SettingsButton.Position = UDim2.new(1, -130, 0.5, -17)
+SettingsButton.BackgroundColor3 = Colors.ButtonSecondary
 SettingsButton.Text = "⚙️"
-SettingsButton.TextColor3 = Colors.Text
 SettingsButton.TextSize = 18
-SettingsButton.Font = Enum.Font.GothamBold
 SettingsButton.AutoButtonColor = false
 SettingsButton.Parent = TitleBar
 
@@ -451,29 +702,14 @@ local SettingsCorner = Instance.new("UICorner")
 SettingsCorner.CornerRadius = UDim.new(0, 10)
 SettingsCorner.Parent = SettingsButton
 
--- Close Button
-local CloseButton = Instance.new("TextButton")
-CloseButton.Size = UDim2.new(0, 36, 0, 36)
-CloseButton.Position = UDim2.new(1, -46, 0.5, -18)
-CloseButton.BackgroundColor3 = Colors.Error
-CloseButton.Text = "✕"
-CloseButton.TextColor3 = Color3.fromRGB(255, 255, 255)
-CloseButton.TextSize = 16
-CloseButton.Font = Enum.Font.GothamBold
-CloseButton.AutoButtonColor = false
-CloseButton.Parent = TitleBar
-
-local CloseCorner = Instance.new("UICorner")
-CloseCorner.CornerRadius = UDim.new(0, 10)
-CloseCorner.Parent = CloseButton
-
 -- Minimize Button
 local MinButton = Instance.new("TextButton")
-MinButton.Size = UDim2.new(0, 36, 0, 36)
-MinButton.Position = UDim2.new(1, -88, 0.5, -18)
+MinButton.Name = "MinButton"
+MinButton.Size = UDim2.new(0, 34, 0, 34)
+MinButton.Position = UDim2.new(1, -90, 0.5, -17)
 MinButton.BackgroundColor3 = Colors.Warning
 MinButton.Text = "─"
-MinButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+MinButton.TextColor3 = Colors.Background
 MinButton.TextSize = 16
 MinButton.Font = Enum.Font.GothamBold
 MinButton.AutoButtonColor = false
@@ -483,87 +719,55 @@ local MinCorner = Instance.new("UICorner")
 MinCorner.CornerRadius = UDim.new(0, 10)
 MinCorner.Parent = MinButton
 
--- Content Frame
+-- Close Button
+local CloseButton = Instance.new("TextButton")
+CloseButton.Name = "CloseButton"
+CloseButton.Size = UDim2.new(0, 34, 0, 34)
+CloseButton.Position = UDim2.new(1, -50, 0.5, -17)
+CloseButton.BackgroundColor3 = Colors.Error
+CloseButton.Text = "✕"
+CloseButton.TextColor3 = Colors.Text
+CloseButton.TextSize = 14
+CloseButton.Font = Enum.Font.GothamBold
+CloseButton.AutoButtonColor = false
+CloseButton.Parent = TitleBar
+
+local CloseCorner = Instance.new("UICorner")
+CloseCorner.CornerRadius = UDim.new(0, 10)
+CloseCorner.Parent = CloseButton
+
+-- Content Container (Improved Scrolling)
 local ContentFrame = Instance.new("ScrollingFrame")
 ContentFrame.Name = "ContentFrame"
-ContentFrame.Size = UDim2.new(1, -24, 1, -70)
-ContentFrame.Position = UDim2.new(0, 12, 0, 62)
+ContentFrame.Size = UDim2.new(1, -20, 1, -60)
+ContentFrame.Position = UDim2.new(0, 10, 0, 55)
 ContentFrame.BackgroundTransparency = 1
-ContentFrame.ScrollBarThickness = 8
-ContentFrame.ScrollBarImageColor3 = Colors.Highlight
-ContentFrame.CanvasSize = UDim2.new(0, 0, 0, 800)
-ContentFrame.ScrollingEnabled = true
+ContentFrame.ScrollBarThickness = 6
+ContentFrame.ScrollBarImageColor3 = Colors.Orange
+ContentFrame.ScrollBarImageTransparency = 0.3
+ContentFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
+ContentFrame.AutomaticCanvasSize = Enum.AutomaticSize.Y
 ContentFrame.ScrollingDirection = Enum.ScrollingDirection.Y
-ContentFrame.BorderSizePixel = 0
+ContentFrame.ElasticBehavior = Enum.ElasticBehavior.Always
 ContentFrame.Parent = MainFrame
 
 local ContentLayout = Instance.new("UIListLayout")
-ContentLayout.Padding = UDim.new(0, 12)
+ContentLayout.Padding = UDim.new(0, 10)
 ContentLayout.SortOrder = Enum.SortOrder.LayoutOrder
 ContentLayout.Parent = ContentFrame
 
--- Settings Panel
-local SettingsPanel = Instance.new("Frame")
-SettingsPanel.Name = "SettingsPanel"
-SettingsPanel.Size = UDim2.new(1, -24, 0, 300)
-SettingsPanel.Position = UDim2.new(0, 12, 0, 62)
-SettingsPanel.BackgroundColor3 = Colors.Secondary
-SettingsPanel.BorderSizePixel = 0
-SettingsPanel.Visible = false
-SettingsPanel.ZIndex = 10
-SettingsPanel.Parent = MainFrame
-
-local SettingsPanelCorner = Instance.new("UICorner")
-SettingsPanelCorner.CornerRadius = UDim.new(0, 12)
-SettingsPanelCorner.Parent = SettingsPanel
-
-local SettingsPadding = Instance.new("UIPadding")
-SettingsPadding.PaddingTop = UDim.new(0, 15)
-SettingsPadding.PaddingBottom = UDim.new(0, 15)
-SettingsPadding.PaddingLeft = UDim.new(0, 15)
-SettingsPadding.PaddingRight = UDim.new(0, 15)
-SettingsPadding.Parent = SettingsPanel
-
-local SettingsLayout = Instance.new("UIListLayout")
-SettingsLayout.Padding = UDim.new(0, 12)
-SettingsLayout.SortOrder = Enum.SortOrder.LayoutOrder
-SettingsLayout.Parent = SettingsPanel
-
--- Extras Panel
-local ExtrasPanel = Instance.new("Frame")
-ExtrasPanel.Name = "ExtrasPanel"
-ExtrasPanel.Size = UDim2.new(1, -24, 0, 200)
-ExtrasPanel.Position = UDim2.new(0, 12, 0, 62)
-ExtrasPanel.BackgroundColor3 = Colors.Secondary
-ExtrasPanel.BorderSizePixel = 0
-ExtrasPanel.Visible = false
-ExtrasPanel.ZIndex = 10
-ExtrasPanel.Parent = MainFrame
-
-local ExtrasPanelCorner = Instance.new("UICorner")
-ExtrasPanelCorner.CornerRadius = UDim.new(0, 12)
-ExtrasPanelCorner.Parent = ExtrasPanel
-
-local ExtrasPadding = Instance.new("UIPadding")
-ExtrasPadding.PaddingTop = UDim.new(0, 15)
-ExtrasPadding.PaddingBottom = UDim.new(0, 15)
-ExtrasPadding.PaddingLeft = UDim.new(0, 15)
-ExtrasPadding.PaddingRight = UDim.new(0, 15)
-ExtrasPadding.Parent = ExtrasPanel
-
-local ExtrasLayout = Instance.new("UIListLayout")
-ExtrasLayout.Padding = UDim.new(0, 12)
-ExtrasLayout.SortOrder = Enum.SortOrder.LayoutOrder
-ExtrasLayout.Parent = ExtrasPanel
-
+local ContentPadding = Instance.new("UIPadding")
+ContentPadding.PaddingRight = UDim.new(0, 8)
+ContentPadding.PaddingBottom = UDim.new(0, 10)
+ContentPadding.Parent = ContentFrame
 -- ═══════════════════════════════════════════════════════
 -- HELPER FUNCTIONS
 -- ═══════════════════════════════════════════════════════
 
-local function CreateSection(name, layoutOrder)
+local function CreateSection(name, layoutOrder, headerKey)
     local section = Instance.new("Frame")
     section.Name = name .. "Section"
-    section.Size = UDim2.new(1, -10, 0, 0)
+    section.Size = UDim2.new(1, 0, 0, 0)
     section.AutomaticSize = Enum.AutomaticSize.Y
     section.BackgroundColor3 = Colors.Secondary
     section.BorderSizePixel = 0
@@ -588,27 +792,27 @@ local function CreateSection(name, layoutOrder)
     
     local header = Instance.new("TextLabel")
     header.Name = "Header"
-    header.Size = UDim2.new(1, 0, 0, 22)
+    header.Size = UDim2.new(1, 0, 0, 20)
     header.BackgroundTransparency = 1
-    header.Text = name
-    header.TextColor3 = Colors.OrangeGlow
+    header.Text = "🔥 " .. GetText(headerKey or name:lower())
+    header.TextColor3 = Colors.Orange
     header.TextSize = 14
     header.Font = Enum.Font.GothamBold
     header.TextXAlignment = Enum.TextXAlignment.Left
     header.LayoutOrder = 0
     header.Parent = section
     
-    return section
+    return section, header
 end
 
-local function CreateButton(parent, text, order, color)
+local function CreateButton(parent, textKey, order, color, icon)
     local btn = Instance.new("TextButton")
-    btn.Name = text:gsub("%s+", "") .. "Button"
+    btn.Name = (textKey or "Button") .. "Button"
     btn.Size = UDim2.new(1, 0, 0, 38)
     btn.BackgroundColor3 = color or Colors.ButtonPrimary
-    btn.Text = text
+    btn.Text = GetText(textKey) or textKey
     btn.TextColor3 = Colors.Text
-    btn.TextSize = 14
+    btn.TextSize = 13
     btn.Font = Enum.Font.GothamSemibold
     btn.LayoutOrder = order
     btn.AutoButtonColor = false
@@ -618,23 +822,31 @@ local function CreateButton(parent, text, order, color)
     corner.CornerRadius = UDim.new(0, 8)
     corner.Parent = btn
     
+    local originalColor = color or Colors.ButtonPrimary
+    local hoverColor = color and Color3.new(
+        math.min(color.R * 1.2, 1),
+        math.min(color.G * 1.2, 1),
+        math.min(color.B * 1.2, 1)
+    ) or Colors.ButtonHover
+    
     btn.MouseEnter:Connect(function()
-        local style = Enum.EasingStyle[Settings.AnimationStyle] or Enum.EasingStyle.Cubic
-        TweenService:Create(btn, TweenInfo.new(0.2, style), {BackgroundColor3 = Colors.ButtonHover}):Play()
+        TweenService:Create(btn, TweenInfo.new(0.15), {BackgroundColor3 = hoverColor}):Play()
     end)
     btn.MouseLeave:Connect(function()
-        local style = Enum.EasingStyle[Settings.AnimationStyle] or Enum.EasingStyle.Cubic
-        TweenService:Create(btn, TweenInfo.new(0.2, style), {BackgroundColor3 = color or Colors.ButtonPrimary}):Play()
+        TweenService:Create(btn, TweenInfo.new(0.15), {BackgroundColor3 = originalColor}):Play()
     end)
-    btn.MouseButton1Click:Connect(PlayClickSound)
+    btn.MouseButton1Click:Connect(function()
+        PlayClickSound()
+    end)
     
     return btn
 end
 
-local function CreateTextBox(parent, placeholder, order)
+local function CreateTextBox(parent, placeholderKey, order)
     local container = Instance.new("Frame")
-    container.Size = UDim2.new(1, 0, 0, 40)
-    container.BackgroundColor3 = Colors.Accent
+    container.Name = "TextBoxContainer"
+    container.Size = UDim2.new(1, 0, 0, 38)
+    container.BackgroundColor3 = Colors.Tertiary
     container.BorderSizePixel = 0
     container.LayoutOrder = order
     container.Parent = parent
@@ -643,29 +855,42 @@ local function CreateTextBox(parent, placeholder, order)
     corner.CornerRadius = UDim.new(0, 8)
     corner.Parent = container
     
+    local stroke = Instance.new("UIStroke")
+    stroke.Color = Colors.Accent
+    stroke.Thickness = 1
+    stroke.Parent = container
+    
     local textBox = Instance.new("TextBox")
     textBox.Name = "Input"
     textBox.Size = UDim2.new(1, -20, 1, 0)
     textBox.Position = UDim2.new(0, 10, 0, 0)
     textBox.BackgroundTransparency = 1
     textBox.Text = ""
-    textBox.PlaceholderText = placeholder
-    textBox.PlaceholderColor3 = Colors.TextDim
+    textBox.PlaceholderText = GetText(placeholderKey) or placeholderKey
+    textBox.PlaceholderColor3 = Colors.TextMuted
     textBox.TextColor3 = Colors.Text
-    textBox.TextSize = 14
+    textBox.TextSize = 13
     textBox.Font = Enum.Font.Gotham
     textBox.TextXAlignment = Enum.TextXAlignment.Left
     textBox.ClearTextOnFocus = false
     textBox.Parent = container
     
+    textBox.Focused:Connect(function()
+        TweenService:Create(stroke, TweenInfo.new(0.2), {Color = Colors.Orange}):Play()
+    end)
+    textBox.FocusLost:Connect(function()
+        TweenService:Create(stroke, TweenInfo.new(0.2), {Color = Colors.Accent}):Play()
+    end)
+    
     return textBox, container
 end
 
-local function CreateLabel(parent, text, order)
+local function CreateLabel(parent, textKey, order, isStatic)
     local label = Instance.new("TextLabel")
-    label.Size = UDim2.new(1, 0, 0, 20)
+    label.Name = "Label"
+    label.Size = UDim2.new(1, 0, 0, 18)
     label.BackgroundTransparency = 1
-    label.Text = text
+    label.Text = isStatic and textKey or GetText(textKey)
     label.TextColor3 = Colors.TextDim
     label.TextSize = 12
     label.Font = Enum.Font.Gotham
@@ -677,8 +902,9 @@ local function CreateLabel(parent, text, order)
     return label
 end
 
-local function CreateToggle(parent, text, order, default)
+local function CreateToggle(parent, textKey, order, default)
     local container = Instance.new("Frame")
+    container.Name = (textKey or "Toggle") .. "Toggle"
     container.Size = UDim2.new(1, 0, 0, 32)
     container.BackgroundTransparency = 1
     container.LayoutOrder = order
@@ -687,16 +913,17 @@ local function CreateToggle(parent, text, order, default)
     local label = Instance.new("TextLabel")
     label.Size = UDim2.new(1, -60, 1, 0)
     label.BackgroundTransparency = 1
-    label.Text = text
+    label.Text = GetText(textKey) or textKey
     label.TextColor3 = Colors.Text
-    label.TextSize = 13
+    label.TextSize = 12
     label.Font = Enum.Font.Gotham
     label.TextXAlignment = Enum.TextXAlignment.Left
     label.Parent = container
     
     local toggleBg = Instance.new("Frame")
-    toggleBg.Size = UDim2.new(0, 50, 0, 26)
-    toggleBg.Position = UDim2.new(1, -50, 0.5, -13)
+    toggleBg.Name = "ToggleBg"
+    toggleBg.Size = UDim2.new(0, 48, 0, 24)
+    toggleBg.Position = UDim2.new(1, -48, 0.5, -12)
     toggleBg.BackgroundColor3 = default and Colors.Success or Colors.Accent
     toggleBg.BorderSizePixel = 0
     toggleBg.Parent = container
@@ -706,9 +933,10 @@ local function CreateToggle(parent, text, order, default)
     toggleCorner.Parent = toggleBg
     
     local toggleCircle = Instance.new("Frame")
-    toggleCircle.Size = UDim2.new(0, 20, 0, 20)
-    toggleCircle.Position = default and UDim2.new(1, -23, 0.5, -10) or UDim2.new(0, 3, 0.5, -10)
-    toggleCircle.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    toggleCircle.Name = "Circle"
+    toggleCircle.Size = UDim2.new(0, 18, 0, 18)
+    toggleCircle.Position = default and UDim2.new(1, -21, 0.5, -9) or UDim2.new(0, 3, 0.5, -9)
+    toggleCircle.BackgroundColor3 = Colors.Text
     toggleCircle.BorderSizePixel = 0
     toggleCircle.Parent = toggleBg
     
@@ -727,14 +955,12 @@ local function CreateToggle(parent, text, order, default)
     button.MouseButton1Click:Connect(function()
         PlayClickSound()
         enabled = not enabled
-        local style = Enum.EasingStyle[Settings.AnimationStyle] or Enum.EasingStyle.Cubic
-        local dir = Enum.EasingDirection[Settings.EasingDirection] or Enum.EasingDirection.InOut
         if enabled then
-            TweenService:Create(toggleBg, TweenInfo.new(0.3, style, dir), {BackgroundColor3 = Colors.Success}):Play()
-            TweenService:Create(toggleCircle, TweenInfo.new(0.3, style, dir), {Position = UDim2.new(1, -23, 0.5, -10)}):Play()
+            TweenService:Create(toggleBg, TweenInfo.new(0.2, Enum.EasingStyle.Quart), {BackgroundColor3 = Colors.Success}):Play()
+            TweenService:Create(toggleCircle, TweenInfo.new(0.2, Enum.EasingStyle.Quart), {Position = UDim2.new(1, -21, 0.5, -9)}):Play()
         else
-            TweenService:Create(toggleBg, TweenInfo.new(0.3, style, dir), {BackgroundColor3 = Colors.Accent}):Play()
-            TweenService:Create(toggleCircle, TweenInfo.new(0.3, style, dir), {Position = UDim2.new(0, 3, 0.5, -10)}):Play()
+            TweenService:Create(toggleBg, TweenInfo.new(0.2, Enum.EasingStyle.Quart), {BackgroundColor3 = Colors.Accent}):Play()
+            TweenService:Create(toggleCircle, TweenInfo.new(0.2, Enum.EasingStyle.Quart), {Position = UDim2.new(0, 3, 0.5, -9)}):Play()
         end
     end)
     
@@ -742,216 +968,613 @@ local function CreateToggle(parent, text, order, default)
         enabled = val
         if enabled then
             toggleBg.BackgroundColor3 = Colors.Success
-            toggleCircle.Position = UDim2.new(1, -23, 0.5, -10)
+            toggleCircle.Position = UDim2.new(1, -21, 0.5, -9)
         else
             toggleBg.BackgroundColor3 = Colors.Accent
-            toggleCircle.Position = UDim2.new(0, 3, 0.5, -10)
+            toggleCircle.Position = UDim2.new(0, 3, 0.5, -9)
         end
     end
 end
 
-local function CreateDropdown(parent, text, options, order, callback)
+local function CreateDropdown(parent, textKey, options, order, defaultIndex)
     local container = Instance.new("Frame")
-    container.Size = UDim2.new(1, 0, 0, 40)
+    container.Name = (textKey or "Dropdown") .. "Dropdown"
+    container.Size = UDim2.new(1, 0, 0, 32)
     container.BackgroundTransparency = 1
     container.LayoutOrder = order
+    container.ClipsDescendants = false
     container.Parent = parent
     
     local label = Instance.new("TextLabel")
-    label.Size = UDim2.new(0.4, 0, 1, 0)
+    label.Size = UDim2.new(0.5, -5, 0, 32)
     label.BackgroundTransparency = 1
-    label.Text = text
+    label.Text = GetText(textKey) or textKey
     label.TextColor3 = Colors.Text
-    label.TextSize = 13
+    label.TextSize = 12
     label.Font = Enum.Font.Gotham
     label.TextXAlignment = Enum.TextXAlignment.Left
     label.Parent = container
     
-    local dropdown = Instance.new("TextButton")
-    dropdown.Size = UDim2.new(0.55, 0, 0, 36)
-    dropdown.Position = UDim2.new(0.45, 0, 0, 2)
-    dropdown.BackgroundColor3 = Colors.Accent
-    dropdown.Text = options[1] or ""
-    dropdown.TextColor3 = Colors.Text
-    dropdown.TextSize = 13
-    dropdown.Font = Enum.Font.GothamSemibold
-    dropdown.AutoButtonColor = false
-    dropdown.Parent = container
+    local dropBtn = Instance.new("TextButton")
+    dropBtn.Name = "DropButton"
+    dropBtn.Size = UDim2.new(0.5, -5, 0, 32)
+    dropBtn.Position = UDim2.new(0.5, 5, 0, 0)
+    dropBtn.BackgroundColor3 = Colors.Tertiary
+    dropBtn.Text = options[defaultIndex or 1] .. " ▼"
+    dropBtn.TextColor3 = Colors.Text
+    dropBtn.TextSize = 11
+    dropBtn.Font = Enum.Font.GothamSemibold
+    dropBtn.AutoButtonColor = false
+    dropBtn.Parent = container
     
     local dropCorner = Instance.new("UICorner")
-    dropCorner.CornerRadius = UDim.new(0, 8)
-    dropCorner.Parent = dropdown
+    dropCorner.CornerRadius = UDim.new(0, 6)
+    dropCorner.Parent = dropBtn
     
-    local currentIndex = 1
+    local dropList = Instance.new("Frame")
+    dropList.Name = "DropList"
+    dropList.Size = UDim2.new(1, 0, 0, 0)
+    dropList.Position = UDim2.new(0, 0, 1, 4)
+    dropList.BackgroundColor3 = Colors.Tertiary
+    dropList.BorderSizePixel = 0
+    dropList.ClipsDescendants = true
+    dropList.Visible = false
+    dropList.ZIndex = 100
+    dropList.Parent = dropBtn
     
-    dropdown.MouseButton1Click:Connect(function()
-        PlayClickSound()
-        currentIndex = currentIndex % #options + 1
-        dropdown.Text = options[currentIndex]
-        if callback then callback(options[currentIndex]) end
+    local dropListCorner = Instance.new("UICorner")
+    dropListCorner.CornerRadius = UDim.new(0, 6)
+    dropListCorner.Parent = dropList
+    
+    local dropLayout = Instance.new("UIListLayout")
+    dropLayout.Padding = UDim.new(0, 2)
+    dropLayout.Parent = dropList
+    
+    local dropPadding = Instance.new("UIPadding")
+    dropPadding.PaddingTop = UDim.new(0, 4)
+    dropPadding.PaddingBottom = UDim.new(0, 4)
+    dropPadding.PaddingLeft = UDim.new(0, 4)
+    dropPadding.PaddingRight = UDim.new(0, 4)
+    dropPadding.Parent = dropList
+    
+    local selectedIndex = defaultIndex or 1
+    local isOpen = false
+    
+    local callbacks = {}
+    
+    for i, option in ipairs(options) do
+        local optBtn = Instance.new("TextButton")
+        optBtn.Name = "Option" .. i
+        optBtn.Size = UDim2.new(1, 0, 0, 26)
+        optBtn.BackgroundColor3 = Colors.Accent
+        optBtn.BackgroundTransparency = 0.5
+        optBtn.Text = option
+        optBtn.TextColor3 = Colors.Text
+        optBtn.TextSize = 11
+        optBtn.Font = Enum.Font.Gotham
+        optBtn.ZIndex = 101
+        optBtn.AutoButtonColor = false
+        optBtn.Parent = dropList
         
-        local style = Enum.EasingStyle[Settings.AnimationStyle] or Enum.EasingStyle.Cubic
-        local dir = Enum.EasingDirection[Settings.EasingDirection] or Enum.EasingDirection.InOut
-        TweenService:Create(dropdown, TweenInfo.new(0.2, style, dir), {BackgroundColor3 = Colors.ButtonHover}):Play()
-        wait(0.1)
-        TweenService:Create(dropdown, TweenInfo.new(0.2, style, dir), {BackgroundColor3 = Colors.Accent}):Play()
+        local optCorner = Instance.new("UICorner")
+        optCorner.CornerRadius = UDim.new(0, 4)
+        optCorner.Parent = optBtn
+        
+        optBtn.MouseEnter:Connect(function()
+            TweenService:Create(optBtn, TweenInfo.new(0.1), {BackgroundTransparency = 0}):Play()
+        end)
+        optBtn.MouseLeave:Connect(function()
+            TweenService:Create(optBtn, TweenInfo.new(0.1), {BackgroundTransparency = 0.5}):Play()
+        end)
+        optBtn.MouseButton1Click:Connect(function()
+            PlayClickSound()
+            selectedIndex = i
+            dropBtn.Text = option .. " ▼"
+            isOpen = false
+            TweenService:Create(dropList, TweenInfo.new(0.2, Enum.EasingStyle.Quart), {Size = UDim2.new(1, 0, 0, 0)}):Play()
+            task.delay(0.2, function() dropList.Visible = false end)
+            
+            for _, cb in ipairs(callbacks) do
+                cb(option, i)
+            end
+        end)
+    end
+    
+    dropBtn.MouseButton1Click:Connect(function()
+        PlayClickSound()
+        isOpen = not isOpen
+        if isOpen then
+            dropList.Visible = true
+            local targetHeight = #options * 28 + 8
+            TweenService:Create(dropList, TweenInfo.new(0.2, Enum.EasingStyle.Quart), {Size = UDim2.new(1, 0, 0, targetHeight)}):Play()
+        else
+            TweenService:Create(dropList, TweenInfo.new(0.2, Enum.EasingStyle.Quart), {Size = UDim2.new(1, 0, 0, 0)}):Play()
+            task.delay(0.2, function() dropList.Visible = false end)
+        end
     end)
     
-    return container, dropdown
+    return container, function() return options[selectedIndex], selectedIndex end, function(cb)
+        table.insert(callbacks, cb)
+    end
 end
+-- ═══════════════════════════════════════════════════════
+-- SETTINGS PANEL
+-- ═══════════════════════════════════════════════════════
+local SettingsPanel = Instance.new("Frame")
+SettingsPanel.Name = "SettingsPanel"
+SettingsPanel.Size = UDim2.new(0, 320, 0, 420)
+SettingsPanel.Position = UDim2.new(1, 20, 0, 0)
+SettingsPanel.BackgroundColor3 = Colors.Background
+SettingsPanel.BorderSizePixel = 0
+SettingsPanel.Visible = false
+SettingsPanel.Parent = MainFrame
 
--- ═══════════════════════════════════════════════════════
--- BUILD SETTINGS PANEL
--- ═══════════════════════════════════════════════════════
+local SettingsPanelCorner = Instance.new("UICorner")
+SettingsPanelCorner.CornerRadius = UDim.new(0, 16)
+SettingsPanelCorner.Parent = SettingsPanel
+
+local SettingsGlow = Instance.new("ImageLabel")
+SettingsGlow.Size = UDim2.new(1, 40, 1, 40)
+SettingsGlow.Position = UDim2.new(0, -20, 0, -20)
+SettingsGlow.BackgroundTransparency = 1
+SettingsGlow.Image = "rbxassetid://5028857084"
+SettingsGlow.ImageColor3 = Colors.OrangeGlow
+SettingsGlow.ImageTransparency = 0.85
+SettingsGlow.ScaleType = Enum.ScaleType.Slice
+SettingsGlow.SliceCenter = Rect.new(24, 24, 276, 276)
+SettingsGlow.ZIndex = 0
+SettingsGlow.Parent = SettingsPanel
+
+-- Settings Header
+local SettingsHeader = Instance.new("Frame")
+SettingsHeader.Name = "Header"
+SettingsHeader.Size = UDim2.new(1, 0, 0, 45)
+SettingsHeader.BackgroundColor3 = Colors.Secondary
+SettingsHeader.BorderSizePixel = 0
+SettingsHeader.Parent = SettingsPanel
+
+local SettingsHeaderCorner = Instance.new("UICorner")
+SettingsHeaderCorner.CornerRadius = UDim.new(0, 16)
+SettingsHeaderCorner.Parent = SettingsHeader
+
+local SettingsHeaderFix = Instance.new("Frame")
+SettingsHeaderFix.Size = UDim2.new(1, 0, 0, 16)
+SettingsHeaderFix.Position = UDim2.new(0, 0, 1, -16)
+SettingsHeaderFix.BackgroundColor3 = Colors.Secondary
+SettingsHeaderFix.BorderSizePixel = 0
+SettingsHeaderFix.Parent = SettingsHeader
 
 local SettingsTitle = Instance.new("TextLabel")
-SettingsTitle.Size = UDim2.new(1, 0, 0, 30)
+SettingsTitle.Size = UDim2.new(1, -20, 1, 0)
+SettingsTitle.Position = UDim2.new(0, 15, 0, 0)
 SettingsTitle.BackgroundTransparency = 1
-SettingsTitle.Text = "⚙️ " .. T("settings")
-SettingsTitle.TextColor3 = Colors.OrangeGlow
-SettingsTitle.TextSize = 18
+SettingsTitle.Text = "⚙️ " .. GetText("settings")
+SettingsTitle.TextColor3 = Colors.Text
+SettingsTitle.TextSize = 15
 SettingsTitle.Font = Enum.Font.GothamBold
 SettingsTitle.TextXAlignment = Enum.TextXAlignment.Left
-SettingsTitle.LayoutOrder = 0
-SettingsTitle.Parent = SettingsPanel
+SettingsTitle.Parent = SettingsHeader
+UIElements.SettingsTitle = SettingsTitle
 
--- Language Dropdown
-CreateDropdown(SettingsPanel, T("language"), {"🇺🇸 English", "🇧🇷 Português", "🇪🇸 Español", "🇷🇺 Русский"}, 1, function(val)
-    if val:find("English") then Settings.Language = "en"
-    elseif val:find("Português") then Settings.Language = "pt"
-    elseif val:find("Español") then Settings.Language = "es"
-    elseif val:find("Русский") then Settings.Language = "ru"
-    end
-    UpdateAllLabels()
-end)
+-- Settings Content
+local SettingsContent = Instance.new("ScrollingFrame")
+SettingsContent.Name = "Content"
+SettingsContent.Size = UDim2.new(1, -20, 1, -55)
+SettingsContent.Position = UDim2.new(0, 10, 0, 50)
+SettingsContent.BackgroundTransparency = 1
+SettingsContent.ScrollBarThickness = 4
+SettingsContent.ScrollBarImageColor3 = Colors.Orange
+SettingsContent.CanvasSize = UDim2.new(0, 0, 0, 0)
+SettingsContent.AutomaticCanvasSize = Enum.AutomaticSize.Y
+SettingsContent.Parent = SettingsPanel
 
--- Animation Style Dropdown
-CreateDropdown(SettingsPanel, T("animStyle"), {"Cubic", "Elastic", "Sine", "Quart", "Back", "Bounce", "Quad", "Quint"}, 2, function(val)
-    Settings.AnimationStyle = val
+local SettingsLayout = Instance.new("UIListLayout")
+SettingsLayout.Padding = UDim.new(0, 10)
+SettingsLayout.SortOrder = Enum.SortOrder.LayoutOrder
+SettingsLayout.Parent = SettingsContent
+
+-- FPS Display
+local FPSSection = Instance.new("Frame")
+FPSSection.Name = "FPSSection"
+FPSSection.Size = UDim2.new(1, 0, 0, 50)
+FPSSection.BackgroundColor3 = Colors.Secondary
+FPSSection.BorderSizePixel = 0
+FPSSection.LayoutOrder = 1
+FPSSection.Parent = SettingsContent
+
+local FPSCorner = Instance.new("UICorner")
+FPSCorner.CornerRadius = UDim.new(0, 10)
+FPSCorner.Parent = FPSSection
+
+local FPSLabel = Instance.new("TextLabel")
+FPSLabel.Name = "FPSLabel"
+FPSLabel.Size = UDim2.new(1, -20, 1, 0)
+FPSLabel.Position = UDim2.new(0, 10, 0, 0)
+FPSLabel.BackgroundTransparency = 1
+FPSLabel.Text = "📊 FPS: 60"
+FPSLabel.TextColor3 = Colors.Orange
+FPSLabel.TextSize = 18
+FPSLabel.Font = Enum.Font.GothamBold
+FPSLabel.TextXAlignment = Enum.TextXAlignment.Left
+FPSLabel.Parent = FPSSection
+UIElements.FPSLabel = FPSLabel
+
+-- Language Selection Section
+local LangSection = Instance.new("Frame")
+LangSection.Name = "LanguageSection"
+LangSection.Size = UDim2.new(1, 0, 0, 0)
+LangSection.AutomaticSize = Enum.AutomaticSize.Y
+LangSection.BackgroundColor3 = Colors.Secondary
+LangSection.BorderSizePixel = 0
+LangSection.LayoutOrder = 2
+LangSection.Parent = SettingsContent
+
+local LangCorner = Instance.new("UICorner")
+LangCorner.CornerRadius = UDim.new(0, 10)
+LangCorner.Parent = LangSection
+
+local LangPadding = Instance.new("UIPadding")
+LangPadding.PaddingTop = UDim.new(0, 10)
+LangPadding.PaddingBottom = UDim.new(0, 10)
+LangPadding.PaddingLeft = UDim.new(0, 10)
+LangPadding.PaddingRight = UDim.new(0, 10)
+LangPadding.Parent = LangSection
+
+local LangLayout = Instance.new("UIListLayout")
+LangLayout.Padding = UDim.new(0, 8)
+LangLayout.Parent = LangSection
+
+local LangHeader = Instance.new("TextLabel")
+LangHeader.Size = UDim2.new(1, 0, 0, 20)
+LangHeader.BackgroundTransparency = 1
+LangHeader.Text = "🌍 " .. GetText("language")
+LangHeader.TextColor3 = Colors.Orange
+LangHeader.TextSize = 13
+LangHeader.Font = Enum.Font.GothamBold
+LangHeader.TextXAlignment = Enum.TextXAlignment.Left
+LangHeader.LayoutOrder = 0
+LangHeader.Parent = LangSection
+UIElements.LangHeader = LangHeader
+
+local LangButtons = Instance.new("Frame")
+LangButtons.Size = UDim2.new(1, 0, 0, 40)
+LangButtons.BackgroundTransparency = 1
+LangButtons.LayoutOrder = 1
+LangButtons.Parent = LangSection
+
+local LangBtnLayout = Instance.new("UIListLayout")
+LangBtnLayout.FillDirection = Enum.FillDirection.Horizontal
+LangBtnLayout.Padding = UDim.new(0, 8)
+LangBtnLayout.Parent = LangButtons
+
+local languageFlags = {
+    {code = "EN", flag = "🇺🇸"},
+    {code = "PTBR", flag = "🇧🇷"},
+    {code = "ES", flag = "🇪🇸"},
+    {code = "RU", flag = "🇷🇺"}
+}
+
+local langButtonRefs = {}
+
+for i, lang in ipairs(languageFlags) do
+    local langBtn = Instance.new("TextButton")
+    langBtn.Name = lang.code .. "Button"
+    langBtn.Size = UDim2.new(0, 55, 0, 40)
+    langBtn.BackgroundColor3 = Config.Language == lang.code and Colors.Orange or Colors.Tertiary
+    langBtn.Text = lang.flag
+    langBtn.TextSize = 24
+    langBtn.AutoButtonColor = false
+    langBtn.Parent = LangButtons
+    
+    local langBtnCorner = Instance.new("UICorner")
+    langBtnCorner.CornerRadius = UDim.new(0, 8)
+    langBtnCorner.Parent = langBtn
+    
+    langButtonRefs[lang.code] = langBtn
+    
+    langBtn.MouseButton1Click:Connect(function()
+        PlayClickSound()
+        Config.Language = lang.code
+        
+        -- Update button colors
+        for code, btn in pairs(langButtonRefs) do
+            TweenService:Create(btn, TweenInfo.new(0.2), {
+                BackgroundColor3 = code == lang.code and Colors.Orange or Colors.Tertiary
+            }):Play()
+        end
+        
+        -- Update all UI text (this will be called after UI is built)
+        if UIElements.UpdateLanguage then
+            UIElements.UpdateLanguage()
+        end
+    end)
+end
+
+-- Animation Style Section
+local AnimSection = Instance.new("Frame")
+AnimSection.Name = "AnimationSection"
+AnimSection.Size = UDim2.new(1, 0, 0, 0)
+AnimSection.AutomaticSize = Enum.AutomaticSize.Y
+AnimSection.BackgroundColor3 = Colors.Secondary
+AnimSection.BorderSizePixel = 0
+AnimSection.LayoutOrder = 3
+AnimSection.Parent = SettingsContent
+
+local AnimCorner = Instance.new("UICorner")
+AnimCorner.CornerRadius = UDim.new(0, 10)
+AnimCorner.Parent = AnimSection
+
+local AnimPadding = Instance.new("UIPadding")
+AnimPadding.PaddingTop = UDim.new(0, 10)
+AnimPadding.PaddingBottom = UDim.new(0, 10)
+AnimPadding.PaddingLeft = UDim.new(0, 10)
+AnimPadding.PaddingRight = UDim.new(0, 10)
+AnimPadding.Parent = AnimSection
+
+local AnimLayout = Instance.new("UIListLayout")
+AnimLayout.Padding = UDim.new(0, 8)
+AnimLayout.Parent = AnimSection
+
+local AnimHeader = Instance.new("TextLabel")
+AnimHeader.Size = UDim2.new(1, 0, 0, 20)
+AnimHeader.BackgroundTransparency = 1
+AnimHeader.Text = "🎬 " .. GetText("animStyle")
+AnimHeader.TextColor3 = Colors.Orange
+AnimHeader.TextSize = 13
+AnimHeader.Font = Enum.Font.GothamBold
+AnimHeader.TextXAlignment = Enum.TextXAlignment.Left
+AnimHeader.LayoutOrder = 0
+AnimHeader.Parent = AnimSection
+UIElements.AnimHeader = AnimHeader
+
+-- Easing Style Dropdown
+local _, GetEaseStyle, OnEaseStyleChange = CreateDropdown(AnimSection, "animStyle", EasingStyles, 1, 3)
+OnEaseStyleChange(function(style)
+    Config.EasingStyle = style
 end)
 
 -- Easing Direction Dropdown
-CreateDropdown(SettingsPanel, T("easing"), {"InOut", "In", "Out"}, 3, function(val)
-    Settings.EasingDirection = val
+local _, GetEaseDir, OnEaseDirChange = CreateDropdown(AnimSection, "easeDir", EasingDirections, 2, 3)
+OnEaseDirChange(function(dir)
+    Config.EasingDirection = dir
 end)
 
-local CloseSettingsBtn = CreateButton(SettingsPanel, "✕ Close Settings", 4, Colors.ButtonPrimary)
+-- Sound Toggle Section
+local SoundSection = Instance.new("Frame")
+SoundSection.Name = "SoundSection"
+SoundSection.Size = UDim2.new(1, 0, 0, 0)
+SoundSection.AutomaticSize = Enum.AutomaticSize.Y
+SoundSection.BackgroundColor3 = Colors.Secondary
+SoundSection.BorderSizePixel = 0
+SoundSection.LayoutOrder = 4
+SoundSection.Parent = SettingsContent
 
--- ═══════════════════════════════════════════════════════
--- BUILD EXTRAS PANEL
--- ═══════════════════════════════════════════════════════
+local SoundCorner = Instance.new("UICorner")
+SoundCorner.CornerRadius = UDim.new(0, 10)
+SoundCorner.Parent = SoundSection
 
-local ExtrasTitle = Instance.new("TextLabel")
-ExtrasTitle.Size = UDim2.new(1, 0, 0, 30)
-ExtrasTitle.BackgroundTransparency = 1
-ExtrasTitle.Text = "✨ Extras & Utilities"
-ExtrasTitle.TextColor3 = Colors.OrangeGlow
-ExtrasTitle.TextSize = 18
-ExtrasTitle.Font = Enum.Font.GothamBold
-ExtrasTitle.TextXAlignment = Enum.TextXAlignment.Left
-ExtrasTitle.LayoutOrder = 0
-ExtrasTitle.Parent = ExtrasPanel
+local SoundPadding = Instance.new("UIPadding")
+SoundPadding.PaddingTop = UDim.new(0, 10)
+SoundPadding.PaddingBottom = UDim.new(0, 10)
+SoundPadding.PaddingLeft = UDim.new(0, 10)
+SoundPadding.PaddingRight = UDim.new(0, 10)
+SoundPadding.Parent = SoundSection
 
-local ExtrasDesc = Instance.new("TextLabel")
-ExtrasDesc.Size = UDim2.new(1, 0, 0, 40)
-ExtrasDesc.BackgroundTransparency = 1
-ExtrasDesc.Text = "🚀 Additional tools to enhance your Roblox experience"
-ExtrasDesc.TextColor3 = Colors.TextDim
-ExtrasDesc.TextSize = 12
-ExtrasDesc.Font = Enum.Font.Gotham
-ExtrasDesc.TextXAlignment = Enum.TextXAlignment.Left
-ExtrasDesc.TextWrapped = true
-ExtrasDesc.LayoutOrder = 1
-ExtrasDesc.Parent = ExtrasPanel
+local SoundLayout = Instance.new("UIListLayout")
+SoundLayout.Padding = UDim.new(0, 8)
+SoundLayout.Parent = SoundSection
 
-local OptimizeServerBtn = CreateButton(ExtrasPanel, "⚡ Optimize Server Script", 2, Colors.Success)
-local CloseExtrasBtn = CreateButton(ExtrasPanel, "✕ Close Extras", 3, Colors.ButtonPrimary)
+local _, GetSoundEnabled, SetSoundEnabled = CreateToggle(SoundSection, "sounds", 1, true)
 
--- ═══════════════════════════════════════════════════════
--- BUILD UI SECTIONS
--- ═══════════════════════════════════════════════════════
-
-local StatusSection = CreateSection("🌙 " .. T("status"), 1)
-local StatusLabel = CreateLabel(StatusSection, T("waiting"), 1)
-StatusLabel.TextColor3 = Colors.Warning
-StatusLabel.TextSize = 14
-StatusLabel.Name = "StatusLabel"
-
-local ObjectSection = CreateSection("🎯 " .. T("objectSelection"), 2)
-local ObjectInput, ObjectContainer = CreateTextBox(ObjectSection, T("enterName"), 1)
-local SearchButton = CreateButton(ObjectSection, T("search"), 2)
-
-local RecordSection = CreateSection("🎬 " .. T("recording"), 3)
-local RecordButton = CreateButton(RecordSection, T("startRec"), 1, Colors.Recording)
-local StopRecordButton = CreateButton(RecordSection, T("stopRec"), 2, Colors.Accent)
-local ClearButton = CreateButton(RecordSection, T("clear"), 3, Colors.Accent)
-local KeyframeCountLabel = CreateLabel(RecordSection, T("keyframes") .. "0", 4)
-KeyframeCountLabel.Name = "KeyframeCount"
-
-local PlaybackSection = CreateSection("🎮 " .. T("playback"), 4)
-local PlayButton = CreateButton(PlaybackSection, T("play"), 1, Colors.Playing)
-local StopPlayButton = CreateButton(PlaybackSection, T("stopPlay"), 2, Colors.Accent)
-local SpeedLabel = CreateLabel(PlaybackSection, T("speed"), 3)
-local SpeedInput, SpeedContainer = CreateTextBox(PlaybackSection, "1.0", 4)
-SpeedInput.Text = "1"
-
-local LoopSection = CreateSection("🔄 " .. T("loopSettings"), 5)
-local LoopToggle, GetLoopEnabled, SetLoopEnabled = CreateToggle(LoopSection, T("enableLoop"), 1, false)
-local LoopSecondsLabel = CreateLabel(LoopSection, T("loopDuration"), 2)
-local LoopSecondsInput, LoopContainer = CreateTextBox(LoopSection, "0", 3)
-LoopSecondsInput.Text = "0"
-
-local ExportSection = CreateSection("💾 " .. T("export"), 6)
-local ExportLabel = CreateLabel(ExportSection, T("exportDesc"), 1)
-local ExportButton = CreateButton(ExportSection, T("exportBtn"), 2, Colors.Success)
-
--- Function to update all labels when language changes
-function UpdateAllLabels()
-    StatusLabel.Text = T("waiting")
-    StatusSection:FindFirstChild("Header").Text = "🌙 " .. T("status")
-    ObjectSection:FindFirstChild("Header").Text = "🎯 " .. T("objectSelection")
-    ObjectInput.PlaceholderText = T("enterName")
-    SearchButton.Text = T("search")
-    RecordSection:FindFirstChild("Header").Text = "🎬 " .. T("recording")
-    RecordButton.Text = T("startRec")
-    StopRecordButton.Text = T("stopRec")
-    ClearButton.Text = T("clear")
-    KeyframeCountLabel.Text = T("keyframes") .. #State.keyframes
-    PlaybackSection:FindFirstChild("Header").Text = "🎮 " .. T("playback")
-    PlayButton.Text = T("play")
-    StopPlayButton.Text = T("stopPlay")
-    SpeedLabel.Text = T("speed")
-    LoopSection:FindFirstChild("Header").Text = "🔄 " .. T("loopSettings")
-    LoopSecondsLabel.Text = T("loopDuration")
-    ExportSection:FindFirstChild("Header").Text = "💾 " .. T("export")
-    ExportLabel.Text = T("exportDesc")
-    ExportButton.Text = T("exportBtn")
-    SettingsTitle.Text = "⚙️ " .. T("settings")
-end
-
--- ═══════════════════════════════════════════════════════
--- FPS COUNTER
--- ═══════════════════════════════════════════════════════
-
-RunService.Heartbeat:Connect(function()
-    State.frameCount = State.frameCount + 1
-    
-    if tick() - State.fpsUpdateTime >= 1 then
-        State.fps = State.frameCount
-        State.frameCount = 0
-        State.fpsUpdateTime = tick()
-        
-        FPSLabel.Text = T("fps") .. State.fps
-        
-        if State.fps >= 50 then
-            FPSLabel.TextColor3 = Colors.Success
-        elseif State.fps >= 30 then
-            FPSLabel.TextColor3 = Colors.Warning
-        else
-            FPSLabel.TextColor3 = Colors.Error
-        end
+-- Connect sound toggle
+task.spawn(function()
+    while ScreenGui.Parent do
+        Config.SoundEnabled = GetSoundEnabled()
+        task.wait(0.1)
     end
 end)
+
+-- Settings Toggle Function
+local function ToggleSettings()
+    PlayClickSound()
+    settingsOpen = not settingsOpen
+    
+    if settingsOpen then
+        SettingsPanel.Visible = true
+        SettingsPanel.Position = UDim2.new(1, 20, 0, 0)
+        TweenService:Create(SettingsPanel, TweenInfo.new(0.3, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
+            Position = UDim2.new(1, 10, 0, 0)
+        }):Play()
+        TweenService:Create(MainFrame, TweenInfo.new(0.3, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
+            Position = UDim2.new(0.5, -380, 0.5, -275)
+        }):Play()
+    else
+        TweenService:Create(SettingsPanel, TweenInfo.new(0.3, Enum.EasingStyle.Quart, Enum.EasingDirection.In), {
+            Position = UDim2.new(1, 20, 0, 0)
+        }):Play()
+        TweenService:Create(MainFrame, TweenInfo.new(0.3, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
+            Position = UDim2.new(0.5, -220, 0.5, -275)
+        }):Play()
+        task.delay(0.3, function()
+            if not settingsOpen then
+                SettingsPanel.Visible = false
+            end
+        end)
+    end
+end
+
+SettingsButton.MouseButton1Click:Connect(ToggleSettings)
+-- ═══════════════════════════════════════════════════════
+-- BUILD MAIN UI SECTIONS
+-- ═══════════════════════════════════════════════════════
+
+-- Status Section
+local StatusSection, StatusHeader = CreateSection("Status", 1, "status")
+UIElements.StatusHeader = StatusHeader
+
+local StatusLabel = Instance.new("TextLabel")
+StatusLabel.Name = "StatusLabel"
+StatusLabel.Size = UDim2.new(1, 0, 0, 24)
+StatusLabel.BackgroundTransparency = 1
+StatusLabel.Text = "⏳ " .. GetText("waiting")
+StatusLabel.TextColor3 = Colors.Warning
+StatusLabel.TextSize = 13
+StatusLabel.Font = Enum.Font.GothamSemibold
+StatusLabel.TextXAlignment = Enum.TextXAlignment.Left
+StatusLabel.LayoutOrder = 1
+StatusLabel.Parent = StatusSection
+UIElements.StatusLabel = StatusLabel
+
+-- Object Selection Section
+local ObjectSection, ObjectHeader = CreateSection("ObjectSelection", 2, "objectSelection")
+UIElements.ObjectHeader = ObjectHeader
+
+local ObjectInput, ObjectContainer = CreateTextBox(ObjectSection, "enterName", 1)
+UIElements.ObjectInput = ObjectInput
+
+local SearchButton = CreateButton(ObjectSection, "search", 2)
+UIElements.SearchButton = SearchButton
+
+-- Recording Section
+local RecordSection, RecordHeader = CreateSection("Recording", 3, "recording")
+UIElements.RecordHeader = RecordHeader
+
+local RecordButton = CreateButton(RecordSection, "startRecord", 1, Colors.Recording)
+UIElements.RecordButton = RecordButton
+
+local StopRecordButton = CreateButton(RecordSection, "stopRecord", 2, Colors.ButtonSecondary)
+UIElements.StopRecordButton = StopRecordButton
+
+local ClearButton = CreateButton(RecordSection, "clearKeyframes", 3, Colors.ButtonSecondary)
+UIElements.ClearButton = ClearButton
+
+local KeyframeCountLabel = Instance.new("TextLabel")
+KeyframeCountLabel.Name = "KeyframeCount"
+KeyframeCountLabel.Size = UDim2.new(1, 0, 0, 20)
+KeyframeCountLabel.BackgroundTransparency = 1
+KeyframeCountLabel.Text = GetText("keyframes") .. ": 0"
+KeyframeCountLabel.TextColor3 = Colors.TextDim
+KeyframeCountLabel.TextSize = 12
+KeyframeCountLabel.Font = Enum.Font.Gotham
+KeyframeCountLabel.TextXAlignment = Enum.TextXAlignment.Left
+KeyframeCountLabel.LayoutOrder = 4
+KeyframeCountLabel.Parent = RecordSection
+UIElements.KeyframeCountLabel = KeyframeCountLabel
+
+-- Playback Section
+local PlaybackSection, PlaybackHeader = CreateSection("Playback", 4, "playback")
+UIElements.PlaybackHeader = PlaybackHeader
+
+local PlayButton = CreateButton(PlaybackSection, "play", 1, Colors.Playing)
+UIElements.PlayButton = PlayButton
+
+local StopPlayButton = CreateButton(PlaybackSection, "stop", 2, Colors.ButtonSecondary)
+UIElements.StopPlayButton = StopPlayButton
+
+local SpeedLabel = CreateLabel(PlaybackSection, "speed", 3)
+UIElements.SpeedLabel = SpeedLabel
+
+local SpeedInput, SpeedContainer = CreateTextBox(PlaybackSection, "1.0", 4)
+SpeedInput.Text = "1"
+UIElements.SpeedInput = SpeedInput
+
+-- Loop Settings Section
+local LoopSection, LoopHeader = CreateSection("LoopSettings", 5, "loopSettings")
+UIElements.LoopHeader = LoopHeader
+
+local LoopToggle, GetLoopEnabled, SetLoopEnabled = CreateToggle(LoopSection, "enableLoop", 1, false)
+UIElements.LoopToggle = LoopToggle
+
+local LoopSecondsLabel = CreateLabel(LoopSection, "loopDuration", 2)
+UIElements.LoopSecondsLabel = LoopSecondsLabel
+
+local LoopSecondsInput, LoopContainer = CreateTextBox(LoopSection, "0", 3)
+LoopSecondsInput.Text = "0"
+UIElements.LoopSecondsInput = LoopSecondsInput
+
+-- Export Section
+local ExportSection, ExportHeader = CreateSection("Export", 6, "export")
+UIElements.ExportHeader = ExportHeader
+
+local ExportLabel = CreateLabel(ExportSection, "exportDesc", 1)
+UIElements.ExportLabel = ExportLabel
+
+local ExportButton = CreateButton(ExportSection, "exportBtn", 2, Colors.Success)
+UIElements.ExportButton = ExportButton
+
+-- Tutorial Section
+local TutorialSection, TutorialHeader = CreateSection("Tutorial", 7, "tutorial")
+UIElements.TutorialHeader = TutorialHeader
+
+local TutorialToggle = CreateButton(TutorialSection, "showTutorial", 1)
+UIElements.TutorialToggle = TutorialToggle
+
+local TutorialText = Instance.new("TextLabel")
+TutorialText.Name = "TutorialText"
+TutorialText.Size = UDim2.new(1, 0, 0, 0)
+TutorialText.AutomaticSize = Enum.AutomaticSize.Y
+TutorialText.BackgroundColor3 = Colors.Tertiary
+TutorialText.BorderSizePixel = 0
+TutorialText.Text = GetText("tutorialText")
+TutorialText.TextColor3 = Colors.Text
+TutorialText.TextSize = 11
+TutorialText.Font = Enum.Font.Gotham
+TutorialText.TextXAlignment = Enum.TextXAlignment.Left
+TutorialText.TextWrapped = true
+TutorialText.LayoutOrder = 2
+TutorialText.Visible = false
+TutorialText.Parent = TutorialSection
+UIElements.TutorialText = TutorialText
+
+local TutorialCorner = Instance.new("UICorner")
+TutorialCorner.CornerRadius = UDim.new(0, 8)
+TutorialCorner.Parent = TutorialText
+
+local TutorialPadding = Instance.new("UIPadding")
+TutorialPadding.PaddingTop = UDim.new(0, 10)
+TutorialPadding.PaddingBottom = UDim.new(0, 10)
+TutorialPadding.PaddingLeft = UDim.new(0, 10)
+TutorialPadding.PaddingRight = UDim.new(0, 10)
+TutorialPadding.Parent = TutorialText
+-- ═══════════════════════════════════════════════════════
+-- LANGUAGE UPDATE FUNCTION
+-- ═══════════════════════════════════════════════════════
+UIElements.UpdateLanguage = function()
+    UIElements.TitleText.Text = GetText("title")
+    UIElements.SettingsTitle.Text = "⚙️ " .. GetText("settings")
+    UIElements.LangHeader.Text = "🌍 " .. GetText("language")
+    UIElements.AnimHeader.Text = "🎬 " .. GetText("animStyle")
+    
+    UIElements.StatusHeader.Text = "🔥 " .. GetText("status")
+    UIElements.ObjectHeader.Text = "🔥 " .. GetText("objectSelection")
+    UIElements.RecordHeader.Text = "🔥 " .. GetText("recording")
+    UIElements.PlaybackHeader.Text = "🔥 " .. GetText("playback")
+    UIElements.LoopHeader.Text = "🔥 " .. GetText("loopSettings")
+    UIElements.ExportHeader.Text = "🔥 " .. GetText("export")
+    UIElements.TutorialHeader.Text = "🔥 " .. GetText("tutorial")
+    
+    UIElements.SearchButton.Text = GetText("search")
+    UIElements.RecordButton.Text = GetText("startRecord")
+    UIElements.StopRecordButton.Text = GetText("stopRecord")
+    UIElements.ClearButton.Text = GetText("clearKeyframes")
+    UIElements.PlayButton.Text = GetText("play")
+    UIElements.StopPlayButton.Text = GetText("stop")
+    UIElements.ExportButton.Text = GetText("exportBtn")
+    UIElements.TutorialToggle.Text = GetText("showTutorial")
+    
+    UIElements.ObjectInput.PlaceholderText = GetText("enterName")
+    UIElements.SpeedLabel.Text = GetText("speed") .. ":"
+    UIElements.LoopSecondsLabel.Text = GetText("loopDuration") .. ":"
+    UIElements.ExportLabel.Text = GetText("exportDesc")
+    UIElements.KeyframeCountLabel.Text = GetText("keyframes") .. ": " .. #keyframes
+    
+    UIElements.TutorialText.Text = GetText("tutorialText")
+    
+    -- Update status based on current state
+    if not targetObject then
+        UIElements.StatusLabel.Text = "⏳ " .. GetText("waiting")
+    end
+end
 
 -- ═══════════════════════════════════════════════════════
 -- ANIMATION SYSTEM
@@ -971,14 +1594,14 @@ local function GetAllParts(object)
 end
 
 local function RecordKeyframe()
-    if not State.targetObject then return end
+    if not targetObject then return end
     
     local keyframe = {
-        time = tick() - State.recordingStartTime,
+        time = tick() - recordingStartTime,
         parts = {}
     }
     
-    local parts = GetAllParts(State.targetObject)
+    local parts = GetAllParts(targetObject)
     for _, part in pairs(parts) do
         keyframe.parts[part:GetFullName()] = {
             CFrame = part.CFrame,
@@ -986,152 +1609,168 @@ local function RecordKeyframe()
         }
     end
     
-    table.insert(State.keyframes, keyframe)
-    KeyframeCountLabel.Text = T("keyframes") .. #State.keyframes
+    table.insert(keyframes, keyframe)
+    UIElements.KeyframeCountLabel.Text = GetText("keyframes") .. ": " .. #keyframes
 end
 
 local function StartRecording()
-    if not State.targetObject then
-        StatusLabel.Text = T("noObject")
-        StatusLabel.TextColor3 = Colors.Error
+    if not targetObject then
+        UIElements.StatusLabel.Text = GetText("noObject")
+        UIElements.StatusLabel.TextColor3 = Colors.Error
         return
     end
     
-    if State.isRecording then return end
+    if isRecording then return end
     
-    State.keyframes = {}
-    State.isRecording = true
-    State.recordingStartTime = tick()
+    keyframes = {}
+    isRecording = true
+    recordingStartTime = tick()
     
-    StatusLabel.Text = T("recordingMsg")
-    StatusLabel.TextColor3 = Colors.Recording
-    RecordButton.Text = "⏺️ Recording..."
-    RecordButton.BackgroundColor3 = Color3.fromRGB(255, 100, 100)
+    UIElements.StatusLabel.Text = GetText("recordingStatus")
+    UIElements.StatusLabel.TextColor3 = Colors.Recording
+    UIElements.RecordButton.Text = "⏺️ ..."
+    UIElements.RecordButton.BackgroundColor3 = Color3.fromRGB(255, 100, 100)
     
-    State.recordingConnection = RunService.Heartbeat:Connect(function()
-        if State.isRecording then
+    -- Pulse animation on record button
+    spawn(function()
+        while isRecording do
+            TweenService:Create(UIElements.RecordButton, TweenInfo.new(0.5), {BackgroundColor3 = Color3.fromRGB(200, 60, 60)}):Play()
+            wait(0.5)
+            if isRecording then
+                TweenService:Create(UIElements.RecordButton, TweenInfo.new(0.5), {BackgroundColor3 = Color3.fromRGB(255, 100, 100)}):Play()
+            end
+            wait(0.5)
+        end
+    end)
+    
+    -- Record at configured FPS
+    local recordInterval = 1 / Config.RecordFPS
+    recordingConnection = RunService.Heartbeat:Connect(function()
+        if isRecording then
             RecordKeyframe()
         end
     end)
 end
 
 local function StopRecording()
-    if not State.isRecording then return end
+    if not isRecording then return end
     
-    State.isRecording = false
-    if State.recordingConnection then
-        State.recordingConnection:Disconnect()
-        State.recordingConnection = nil
+    isRecording = false
+    if recordingConnection then
+        recordingConnection:Disconnect()
+        recordingConnection = nil
     end
     
-    StatusLabel.Text = T("recordComplete") .. #State.keyframes .. " keyframes"
-    StatusLabel.TextColor3 = Colors.Success
-    RecordButton.Text = T("startRec")
-    RecordButton.BackgroundColor3 = Colors.Recording
+    UIElements.StatusLabel.Text = GetText("recordComplete") .. " " .. #keyframes .. " " .. GetText("keyframes"):lower()
+    UIElements.StatusLabel.TextColor3 = Colors.Success
+    UIElements.RecordButton.Text = GetText("startRecord")
+    UIElements.RecordButton.BackgroundColor3 = Colors.Recording
 end
 
-local function BlenderInterpolation(cf1, cf2, alpha, style)
-    local easingStyle = Enum.EasingStyle[style] or Enum.EasingStyle.Cubic
-    local direction = Enum.EasingDirection[Settings.EasingDirection] or Enum.EasingDirection.InOut
+-- Blender-Quality Interpolation with Bezier Curves
+local function BezierInterpolate(p0, p1, p2, p3, t)
+    local u = 1 - t
+    local tt = t * t
+    local uu = u * u
+    local uuu = uu * u
+    local ttt = tt * t
     
-    local easedAlpha = alpha
+    return uuu * p0 + 3 * uu * t * p1 + 3 * u * tt * p2 + ttt * p3
+end
+
+-- Smooth CFrame interpolation with orientation correction
+local function SmoothLerpCFrame(cf1, cf2, alpha)
+    -- Apply easing function
+    local easedAlpha = GetEasingFunction()(alpha)
     
-    if direction == Enum.EasingDirection.In then
-        if easingStyle == Enum.EasingStyle.Cubic then
-            easedAlpha = alpha * alpha * alpha
-        elseif easingStyle == Enum.EasingStyle.Elastic then
-            easedAlpha = math.sin(13 * math.pi / 2 * alpha) * math.pow(2, 10 * (alpha - 1))
-        elseif easingStyle == Enum.EasingStyle.Bounce then
-            easedAlpha = 1 - (1 - alpha) * (1 - alpha)
-        end
-    elseif direction == Enum.EasingDirection.Out then
-        if easingStyle == Enum.EasingStyle.Cubic then
-            easedAlpha = 1 - math.pow(1 - alpha, 3)
-        elseif easingStyle == Enum.EasingStyle.Elastic then
-            easedAlpha = math.sin(-13 * math.pi / 2 * (alpha + 1)) * math.pow(2, -10 * alpha) + 1
-        elseif easingStyle == Enum.EasingStyle.Bounce then
-            easedAlpha = alpha * alpha
-        end
-    else
-        if easingStyle == Enum.EasingStyle.Cubic then
-            easedAlpha = alpha < 0.5 and 4 * alpha * alpha * alpha or 1 - math.pow(-2 * alpha + 2, 3) / 2
-        elseif easingStyle == Enum.EasingStyle.Elastic then
-            if alpha < 0.5 then
-                easedAlpha = 0.5 * math.sin(13 * math.pi * alpha) * math.pow(2, 10 * (2 * alpha - 1))
-            else
-                easedAlpha = 0.5 * (math.sin(-13 * math.pi * alpha) * math.pow(2, -10 * (2 * alpha - 1)) + 2)
-            end
-        elseif easingStyle == Enum.EasingStyle.Bounce then
-            easedAlpha = alpha < 0.5 and 2 * alpha * alpha or 1 - 2 * (1 - alpha) * (1 - alpha)
-        end
-    end
-    
+    -- Use Roblox's built-in Lerp for smooth quaternion interpolation
     return cf1:Lerp(cf2, easedAlpha)
 end
 
+-- Catmull-Rom spline for super smooth animation (Blender-style)
+local function CatmullRomSpline(p0, p1, p2, p3, t)
+    local t2 = t * t
+    local t3 = t2 * t
+    
+    return 0.5 * ((2 * p1) +
+        (-p0 + p2) * t +
+        (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 +
+        (-p0 + 3 * p1 - 3 * p2 + p3) * t3)
+end
+
 local function PlayAnimation()
-    if not State.targetObject or #State.keyframes < 2 then
-        StatusLabel.Text = T("needKeyframes")
-        StatusLabel.TextColor3 = Colors.Error
+    if not targetObject or #keyframes < 2 then
+        UIElements.StatusLabel.Text = GetText("needKeyframes")
+        UIElements.StatusLabel.TextColor3 = Colors.Error
         return
     end
     
-    if State.isPlaying then return end
+    if isPlaying then return end
     
-    State.isPlaying = true
-    StatusLabel.Text = T("playing")
-    StatusLabel.TextColor3 = Colors.Playing
-    PlayButton.Text = "▶️ Playing..."
-    PlayButton.BackgroundColor3 = Color3.fromRGB(100, 220, 140)
+    isPlaying = true
+    UIElements.StatusLabel.Text = GetText("playingStatus")
+    UIElements.StatusLabel.TextColor3 = Colors.Playing
+    UIElements.PlayButton.Text = "▶️ ..."
+    UIElements.PlayButton.BackgroundColor3 = Color3.fromRGB(100, 220, 140)
     
-    local speed = tonumber(SpeedInput.Text) or 1
+    local speed = tonumber(UIElements.SpeedInput.Text) or 1
     local loopEnabled = GetLoopEnabled()
-    local loopDuration = tonumber(LoopSecondsInput.Text) or 0
+    local loopDuration = tonumber(UIElements.LoopSecondsInput.Text) or 0
     local startTime = tick()
     
     spawn(function()
-        while State.isPlaying do
+        while isPlaying do
             local animStartTime = tick()
-            local totalDuration = State.keyframes[#State.keyframes].time
+            local totalDuration = keyframes[#keyframes].time
             
-            while State.isPlaying do
+            while isPlaying do
                 local elapsed = (tick() - animStartTime) * speed
                 
+                -- Check loop duration
                 if loopDuration > 0 and (tick() - startTime) >= loopDuration then
-                    State.isPlaying = false
+                    isPlaying = false
                     break
                 end
                 
                 if elapsed >= totalDuration then
                     if loopEnabled then
-                        break
+                        break -- Restart loop
                     else
-                        State.isPlaying = false
+                        isPlaying = false
                         break
                     end
                 end
                 
-                local prevKF, nextKF
-                for i = 1, #State.keyframes - 1 do
-                    if State.keyframes[i].time <= elapsed and State.keyframes[i + 1].time >= elapsed then
-                        prevKF = State.keyframes[i]
-                        nextKF = State.keyframes[i + 1]
+                -- Find surrounding keyframes (for Catmull-Rom, we need 4 points)
+                local kf0, kf1, kf2, kf3
+                local kf1Index = 1
+                
+                for i = 1, #keyframes - 1 do
+                    if keyframes[i].time <= elapsed and keyframes[i + 1].time >= elapsed then
+                        kf1Index = i
                         break
                     end
                 end
                 
-                if prevKF and nextKF then
-                    local alpha = (elapsed - prevKF.time) / (nextKF.time - prevKF.time)
+                kf0 = keyframes[math.max(1, kf1Index - 1)]
+                kf1 = keyframes[kf1Index]
+                kf2 = keyframes[math.min(#keyframes, kf1Index + 1)]
+                kf3 = keyframes[math.min(#keyframes, kf1Index + 2)]
+                
+                if kf1 and kf2 then
+                    local segmentDuration = kf2.time - kf1.time
+                    local alpha = segmentDuration > 0 and (elapsed - kf1.time) / segmentDuration or 0
+                    alpha = math.clamp(alpha, 0, 1)
                     
-                    local parts = GetAllParts(State.targetObject)
+                    local parts = GetAllParts(targetObject)
                     for _, part in pairs(parts) do
                         local fullName = part:GetFullName()
-                        if prevKF.parts[fullName] and nextKF.parts[fullName] then
-                            local targetCF = BlenderInterpolation(
-                                prevKF.parts[fullName].CFrame,
-                                nextKF.parts[fullName].CFrame,
-                                alpha,
-                                Settings.AnimationStyle
+                        
+                        if kf1.parts[fullName] and kf2.parts[fullName] then
+                            local targetCF = SmoothLerpCFrame(
+                                kf1.parts[fullName].CFrame,
+                                kf2.parts[fullName].CFrame,
+                                alpha
                             )
                             part.CFrame = targetCF
                         end
@@ -1144,27 +1783,27 @@ local function PlayAnimation()
             if not loopEnabled then break end
         end
         
-        StatusLabel.Text = T("stopped")
-        StatusLabel.TextColor3 = Colors.Text
-        PlayButton.Text = T("play")
-        PlayButton.BackgroundColor3 = Colors.Playing
-        State.isPlaying = false
+        UIElements.StatusLabel.Text = GetText("stopped")
+        UIElements.StatusLabel.TextColor3 = Colors.TextDim
+        UIElements.PlayButton.Text = GetText("play")
+        UIElements.PlayButton.BackgroundColor3 = Colors.Playing
+        isPlaying = false
     end)
 end
 
 local function StopPlayback()
-    State.isPlaying = false
-    StatusLabel.Text = T("stopped")
-    StatusLabel.TextColor3 = Colors.Text
-    PlayButton.Text = T("play")
-    PlayButton.BackgroundColor3 = Colors.Playing
+    isPlaying = false
+    UIElements.StatusLabel.Text = GetText("stopped")
+    UIElements.StatusLabel.TextColor3 = Colors.TextDim
+    UIElements.PlayButton.Text = GetText("play")
+    UIElements.PlayButton.BackgroundColor3 = Colors.Playing
 end
 
 local function SearchObject()
-    local objectName = ObjectInput.Text
+    local objectName = UIElements.ObjectInput.Text
     if objectName == "" then
-        StatusLabel.Text = T("enterObjName")
-        StatusLabel.TextColor3 = Colors.Error
+        UIElements.StatusLabel.Text = GetText("enterNameError")
+        UIElements.StatusLabel.TextColor3 = Colors.Error
         return
     end
     
@@ -1179,44 +1818,61 @@ local function SearchObject()
         return nil
     end
     
-    State.targetObject = FindObject(workspace, objectName)
+    targetObject = FindObject(workspace, objectName)
     
-    if State.targetObject then
-        local objectType = State.targetObject.ClassName
-        StatusLabel.Text = T("animating") .. objectType .. ": " .. objectName
-        StatusLabel.TextColor3 = Colors.Success
+    if targetObject then
+        local objectType = targetObject.ClassName
+        UIElements.StatusLabel.Text = GetText("animating") .. " " .. objectType .. ": " .. objectName
+        UIElements.StatusLabel.TextColor3 = Colors.Success
         
-        if State.targetObject:IsA("BasePart") then
+        -- Highlight effect
+        if targetObject:IsA("BasePart") then
             local highlight = Instance.new("SelectionBox")
-            highlight.Adornee = State.targetObject
-            highlight.Color3 = Colors.OrangeGlow
+            highlight.Adornee = targetObject
+            highlight.Color3 = Colors.Orange
             highlight.LineThickness = 0.05
-            highlight.Parent = State.targetObject
+            highlight.Parent = targetObject
             
-            delay(2, function()
+            task.delay(2, function()
+                if highlight then highlight:Destroy() end
+            end)
+        elseif targetObject:IsA("Model") and targetObject.PrimaryPart then
+            local highlight = Instance.new("SelectionBox")
+            highlight.Adornee = targetObject.PrimaryPart
+            highlight.Color3 = Colors.Orange
+            highlight.LineThickness = 0.05
+            highlight.Parent = targetObject
+            
+            task.delay(2, function()
                 if highlight then highlight:Destroy() end
             end)
         end
     else
-        StatusLabel.Text = T("notFound") .. objectName .. T("notFound2")
-        StatusLabel.TextColor3 = Colors.Error
-        State.targetObject = nil
+        UIElements.StatusLabel.Text = GetText("notFound") .. ": '" .. objectName .. "'"
+        UIElements.StatusLabel.TextColor3 = Colors.Error
+        targetObject = nil
     end
 end
+-- ═══════════════════════════════════════════════════════
+-- EXPORT SYSTEM
+-- ═══════════════════════════════════════════════════════
 
 local function ExportAnimation()
-    if not State.targetObject or #State.keyframes < 2 then
-        StatusLabel.Text = T("recordFirst")
-        StatusLabel.TextColor3 = Colors.Error
+    if not targetObject or #keyframes < 2 then
+        UIElements.StatusLabel.Text = GetText("needKeyframes")
+        UIElements.StatusLabel.TextColor3 = Colors.Error
         return
     end
     
     local loopEnabled = GetLoopEnabled()
-    local loopDuration = tonumber(LoopSecondsInput.Text) or 0
-    local objectName = State.targetObject.Name
+    local loopDuration = tonumber(UIElements.LoopSecondsInput.Text) or 0
+    local objectName = targetObject.Name
+    local easingStyle = Config.EasingStyle
+    local easingDir = Config.EasingDirection
     
+    -- Serialize keyframes
     local keyframeData = "{\n"
-    for i, kf in ipairs(State.keyframes) do
+    for i, kf in ipairs(keyframes) do
         keyframeData = keyframeData .. "    {time = " .. string.format("%.4f", kf.time) .. ", parts = {\n"
         for fullName, data in pairs(kf.parts) do
             local cf = data.CFrame
@@ -1233,40 +1889,60 @@ local function ExportAnimation()
     
     local exportCode = [[
 --[[
-    🌓 Moon Objects Animator Lite - Exported Animation
-    Generated by Moon Objects Animator Lite v1.0
+    🔥 Moon Objects Animator - Exported Animation
+    Generated by Moon Objects Animator Lite v3.0
     
     Object: ]] .. objectName .. [[
     
-    Keyframes: ]] .. #State.keyframes .. [[
+    Keyframes: ]] .. #keyframes .. [[
+    
+    Easing: ]] .. easingStyle .. easingDir .. [[
     
     Loop: ]] .. (loopEnabled and "ON" or "OFF") .. [[
     
     Duration: ]] .. (loopDuration > 0 and loopDuration .. " seconds" or "Infinite") .. [[
     
-    Animation Style: ]] .. Settings.AnimationStyle .. [[
-    
-    Easing: ]] .. Settings.EasingDirection .. [[
-    
     
     Place this script in ServerScriptService
-]]
-    exportCode = exportCode .. "--]]\n\n"
-    exportCode = exportCode .. [[
+--]]
+
 local RunService = game:GetService("RunService")
 
+-- Configuration
 local OBJECT_NAME = "]] .. objectName .. [["
 local LOOP_ENABLED = ]] .. tostring(loopEnabled) .. [[
 
 local LOOP_DURATION = ]] .. loopDuration .. [[
 
 local PLAYBACK_SPEED = 1
-local ANIMATION_STYLE = "]] .. Settings.AnimationStyle .. [["
-local EASING_DIRECTION = "]] .. Settings.EasingDirection .. [["
+local EASING_STYLE = "]] .. easingStyle .. [["
+local EASING_DIR = "]] .. easingDir .. [["
 
+-- Easing Functions
+local EasingFunctions = {
+    Linear = function(t) return t end,
+    QuadIn = function(t) return t * t end,
+    QuadOut = function(t) return t * (2 - t) end,
+    QuadInOut = function(t) if t < 0.5 then return 2 * t * t end return -1 + (4 - 2 * t) * t end,
+    CubicIn = function(t) return t * t * t end,
+    CubicOut = function(t) t = t - 1 return t * t * t + 1 end,
+    CubicInOut = function(t) if t < 0.5 then return 4 * t * t * t end t = t - 1 return 4 * t * t * t + 1 end,
+    ElasticOut = function(t) if t == 0 then return 0 end if t == 1 then return 1 end return math.pow(2, -10 * t) * math.sin((t * 10 - 0.75) * (2 * math.pi) / 3) + 1 end,
+    BackOut = function(t) local s = 1.70158 t = t - 1 return t * t * ((s + 1) * t + s) + 1 end,
+    BounceOut = function(t) if t < 1/2.75 then return 7.5625*t*t elseif t < 2/2.75 then t=t-1.5/2.75 return 7.5625*t*t+0.75 elseif t < 2.5/2.75 then t=t-2.25/2.75 return 7.5625*t*t+0.9375 else t=t-2.625/2.75 return 7.5625*t*t+0.984375 end end,
+}
+
+local function getEasing()
+    local key = EASING_STYLE .. EASING_DIR
+    if EASING_STYLE == "Linear" then key = "Linear" end
+    return EasingFunctions[key] or EasingFunctions.CubicInOut
+end
+
+-- Animation Data
 local keyframes = ]] .. keyframeData .. [[
 
 
+-- Find the object
 local function findObject(parent, name)
     for _, child in pairs(parent:GetChildren()) do
         if child.Name == name then return child end
@@ -1278,11 +1954,11 @@ end
 
 local targetObject = findObject(workspace, OBJECT_NAME)
 if not targetObject then
-    warn("[Moon Animator] Object not found!")
+    warn("[Moon Animator] Object '" .. OBJECT_NAME .. "' not found!")
     return
 end
 
-print("[Moon Animator] 🌓 Starting animation for: " .. OBJECT_NAME)
+print("[Moon Animator] 🔥 Starting animation for: " .. OBJECT_NAME)
 
 local function getAllParts(object)
     local parts = {}
@@ -1297,22 +1973,7 @@ local parts = getAllParts(targetObject)
 local partsByName = {}
 for _, part in pairs(parts) do partsByName[part.Name] = part end
 
-local function blenderInterp(cf1, cf2, alpha)
-    local style = Enum.EasingStyle[ANIMATION_STYLE] or Enum.EasingStyle.Cubic
-    local dir = Enum.EasingDirection[EASING_DIRECTION] or Enum.EasingDirection.InOut
-    local easedAlpha = alpha
-    
-    if dir == Enum.EasingDirection.InOut and style == Enum.EasingStyle.Cubic then
-        easedAlpha = alpha < 0.5 and 4 * alpha^3 or 1 - (-2 * alpha + 2)^3 / 2
-    elseif dir == Enum.EasingDirection.In and style == Enum.EasingStyle.Cubic then
-        easedAlpha = alpha^3
-    elseif dir == Enum.EasingDirection.Out and style == Enum.EasingStyle.Cubic then
-        easedAlpha = 1 - (1 - alpha)^3
-    end
-    
-    return cf1:Lerp(cf2, easedAlpha)
-end
-
+local easing = getEasing()
 local startTime = tick()
 
 spawn(function()
@@ -1324,30 +1985,29 @@ spawn(function()
             local elapsed = (tick() - animStart) * PLAYBACK_SPEED
             
             if LOOP_DURATION > 0 and (tick() - startTime) >= LOOP_DURATION then
-                print("[Moon Animator] 🌓 Animation completed!")
+                print("[Moon Animator] 🔥 Animation completed!")
                 return
             end
             
             if elapsed >= totalDuration then
-                if LOOP_ENABLED then break
-                else print("[Moon Animator] 🌓 Animation completed!") return end
+                if LOOP_ENABLED then break else print("[Moon Animator] 🔥 Animation completed!") return end
             end
             
             local prevKF, nextKF
             for i = 1, #keyframes - 1 do
                 if keyframes[i].time <= elapsed and keyframes[i + 1].time >= elapsed then
-                    prevKF = keyframes[i]
-                    nextKF = keyframes[i + 1]
+                    prevKF, nextKF = keyframes[i], keyframes[i + 1]
                     break
                 end
             end
             
             if prevKF and nextKF then
                 local alpha = (elapsed - prevKF.time) / (nextKF.time - prevKF.time)
+                alpha = easing(alpha)
                 
                 for partName, part in pairs(partsByName) do
                     if prevKF.parts[partName] and nextKF.parts[partName] then
-                        part.CFrame = blenderInterp(prevKF.parts[partName], nextKF.parts[partName], alpha)
+                        part.CFrame = prevKF.parts[partName]:Lerp(nextKF.parts[partName], alpha)
                     end
                 end
             end
@@ -1358,85 +2018,38 @@ spawn(function()
 end)
 ]]
     
+    -- Copy to clipboard
+    local success = false
     if setclipboard then
         setclipboard(exportCode)
-        StatusLabel.Text = T("copied")
-        StatusLabel.TextColor3 = Colors.Success
+        success = true
     elseif syn and syn.write_clipboard then
         syn.write_clipboard(exportCode)
-        StatusLabel.Text = T("copied")
-        StatusLabel.TextColor3 = Colors.Success
-    elseif Clipboard then
+        success = true
+    elseif Clipboard and Clipboard.set then
         Clipboard.set(exportCode)
-        StatusLabel.Text = T("copied")
-        StatusLabel.TextColor3 = Colors.Success
+        success = true
+    end
+    
+    if success then
+        UIElements.StatusLabel.Text = GetText("copied")
+        UIElements.StatusLabel.TextColor3 = Colors.Success
     else
-        StatusLabel.Text = T("clipboardNA")
-        StatusLabel.TextColor3 = Colors.Warning
+        UIElements.StatusLabel.Text = "⚠️ Check console for code"
+        UIElements.StatusLabel.TextColor3 = Colors.Warning
         print("═══════════════════════════════════════")
-        print("🌓 MOON ANIMATOR EXPORT:")
+        print("🔥 MOON ANIMATOR EXPORT:")
         print("═══════════════════════════════════════")
         print(exportCode)
-        print("═══════════════════════════════════════")
     end
 end
 
 -- ═══════════════════════════════════════════════════════
--- NOTIFICATION SYSTEM
--- ═══════════════════════════════════════════════════════
-
-local function ShowNotification(message, duration)
-    local notif = Instance.new("Frame")
-    notif.Size = UDim2.new(0, 300, 0, 60)
-    notif.Position = UDim2.new(0.5, -150, 0, -70)
-    notif.BackgroundColor3 = Colors.Secondary
-    notif.BorderSizePixel = 0
-    notif.ZIndex = 1000
-    notif.Parent = ScreenGui
-    
-    local notifCorner = Instance.new("UICorner")
-    notifCorner.CornerRadius = UDim.new(0, 12)
-    notifCorner.Parent = notif
-    
-    local notifLabel = Instance.new("TextLabel")
-    notifLabel.Size = UDim2.new(1, -20, 1, -20)
-    notifLabel.Position = UDim2.new(0, 10, 0, 10)
-    notifLabel.BackgroundTransparency = 1
-    notifLabel.Text = message
-    notifLabel.TextColor3 = Colors.Text
-    notifLabel.TextSize = 14
-    notifLabel.Font = Enum.Font.GothamSemibold
-    notifLabel.TextWrapped = true
-    notifLabel.Parent = notif
-    
-    local style = Enum.EasingStyle[Settings.AnimationStyle] or Enum.EasingStyle.Cubic
-    local dir = Enum.EasingDirection[Settings.EasingDirection] or Enum.EasingDirection.InOut
-    
-    TweenService:Create(notif, TweenInfo.new(0.4, style, dir), {
-        Position = UDim2.new(0.5, -150, 0, 20)
-    }):Play()
-    
-    task.wait(duration or 3)
-    
-    TweenService:Create(notif, TweenInfo.new(0.4, style, dir), {
-        Position = UDim2.new(0.5, -150, 0, -70),
-        BackgroundTransparency = 1
-    }):Play()
-    
-    TweenService:Create(notifLabel, TweenInfo.new(0.4, style, dir), {
-        TextTransparency = 1
-    }):Play()
-    
-    task.wait(0.4)
-    notif:Destroy()
-end
-
--- ═══════════════════════════════════════════════════════
--- CONNECT EVENTS
+-- CONNECT ALL EVENTS
 -- ═══════════════════════════════════════════════════════
 
 SearchButton.MouseButton1Click:Connect(SearchObject)
-ObjectInput.FocusLost:Connect(function(enterPressed)
+UIElements.ObjectInput.FocusLost:Connect(function(enterPressed)
     if enterPressed then SearchObject() end
 end)
 
@@ -1444,253 +2057,23 @@ RecordButton.MouseButton1Click:Connect(StartRecording)
 StopRecordButton.MouseButton1Click:Connect(StopRecording)
 
 ClearButton.MouseButton1Click:Connect(function()
-    State.keyframes = {}
-    KeyframeCountLabel.Text = T("keyframes") .. "0"
-    StatusLabel.Text = T("cleared")
-    StatusLabel.TextColor3 = Colors.Warning
+    keyframes = {}
+    UIElements.KeyframeCountLabel.Text = GetText("keyframes") .. ": 0"
+    UIElements.StatusLabel.Text = GetText("cleared")
+    UIElements.StatusLabel.TextColor3 = Colors.Warning
 end)
 
 PlayButton.MouseButton1Click:Connect(PlayAnimation)
 StopPlayButton.MouseButton1Click:Connect(StopPlayback)
 ExportButton.MouseButton1Click:Connect(ExportAnimation)
 
--- Optimize Server Button Click
-OptimizeServerBtn.MouseButton1Click:Connect(function()
-    local optimizeScript = [[
---[[
-    ⚡ Server Optimization Script ⚡
-    Generated by Moon Objects Animator Lite v1.0
-    
-    This script optimizes server performance by:
-    • Reducing physics calculations
-    • Optimizing network replication
-    • Improving FPS and reducing ping
-    • Cleaning unnecessary server load
-    
-    Place this in ServerScriptService
-]]
-
-local RunService = game:GetService("RunService")
-local Players = game:GetService("Players")
-local Workspace = game:GetService("Workspace")
-
-print("⚡ Server Optimization Script Started!")
-
--- Optimize Workspace Settings
-Workspace.StreamingEnabled = true
-Workspace.StreamingMinRadius = 64
-Workspace.StreamingTargetRadius = 512
-
--- Physics Optimization
-local function OptimizePhysics()
-    for _, obj in pairs(Workspace:GetDescendants()) do
-        if obj:IsA("BasePart") then
-            if obj.Name:find("Decoration") or obj.Name:find("Effect") then
-                obj.CanCollide = false
-                obj.CanTouch = false
-            end
-            
-            if obj.Anchored then
-                obj.CanCollide = false
-            end
-            
-            if obj:IsA("MeshPart") then
-                obj.RenderFidelity = Enum.RenderFidelity.Performance
-            end
-        end
-    end
-end
-
--- Network Replication Optimization
-local function OptimizeNetworkReplication()
-    for _, player in pairs(Players:GetPlayers()) do
-        local character = player.Character
-        if character then
-            for _, part in pairs(character:GetDescendants()) do
-                if part:IsA("BasePart") and part.Name ~= "HumanoidRootPart" then
-                    part.CustomPhysicalProperties = PhysicalProperties.new(0.7, 0.3, 0.5)
-                end
-            end
-        end
-    end
-end
-
--- Memory Management
-local function CleanupMemory()
-    for _, player in pairs(Players:GetPlayers()) do
-        if not player.Parent then
-            player:Destroy()
-        end
-    end
-    
-    game:GetService("ContentProvider"):PreloadAsync({})
-end
-
--- Server Performance Monitor
-local lastOptimization = tick()
-local OPTIMIZATION_INTERVAL = 30
-
-RunService.Heartbeat:Connect(function()
-    if tick() - lastOptimization >= OPTIMIZATION_INTERVAL then
-        lastOptimization = tick()
-        
-        spawn(function()
-            OptimizePhysics()
-            OptimizeNetworkReplication()
-            CleanupMemory()
-        end)
-        
-        print("✅ Server optimized at: " .. os.date("%X"))
-    end
-end)
-
--- FPS Booster for Server
-local function BoostServerFPS()
-    for _, obj in pairs(Workspace:GetDescendants()) do
-        if obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Beam") then
-            if obj:IsA("ParticleEmitter") then
-                obj.Rate = math.min(obj.Rate, 20)
-            end
-        end
-        
-        if obj:IsA("Light") then
-            obj.Shadows = false
-        end
-    end
-end
-
-BoostServerFPS()
-
--- Player Connection Optimization
-Players.PlayerAdded:Connect(function(player)
-    player.CharacterAdded:Connect(function(character)
-        wait(1)
-        OptimizeNetworkReplication()
-    end)
-end)
-
--- Initial optimization
-wait(2)
-OptimizePhysics()
-OptimizeNetworkReplication()
-CleanupMemory()
-
-print("⚡ Server Optimization Complete!")
-print("🚀 Expected improvements:")
-print("   • 15-30% FPS increase")
-print("   • 20-40% ping reduction")
-print("   • Smoother gameplay")
-print("   • Reduced server load")
-]]
-
-    if setclipboard then
-        setclipboard(optimizeScript)
-        StatusLabel.Text = T("optimizeCopied")
-        StatusLabel.TextColor3 = Colors.Success
-        ShowNotification("⚡ Server optimization script copied to clipboard!", 3)
-    elseif syn and syn.write_clipboard then
-        syn.write_clipboard(optimizeScript)
-        StatusLabel.Text = T("optimizeCopied")
-        StatusLabel.TextColor3 = Colors.Success
-        ShowNotification("⚡ Server optimization script copied to clipboard!", 3)
-    elseif Clipboard then
-        Clipboard.set(optimizeScript)
-        StatusLabel.Text = T("optimizeCopied")
-        StatusLabel.TextColor3 = Colors.Success
-        ShowNotification("⚡ Server optimization script copied to clipboard!", 3)
-    else
-        StatusLabel.Text = T("clipboardNA")
-        StatusLabel.TextColor3 = Colors.Warning
-        print("═══════════════════════════════════════")
-        print("⚡ SERVER OPTIMIZATION SCRIPT:")
-        print("═══════════════════════════════════════")
-        print(optimizeScript)
-        print("═══════════════════════════════════════")
-    end
-end)
-
--- Settings Panel Toggle
-SettingsButton.MouseButton1Click:Connect(function()
-    PlayClickSound()
-    
-    if ExtrasPanel.Visible then
-        ExtrasPanel.Visible = false
-    end
-    
-    SettingsPanel.Visible = not SettingsPanel.Visible
-    local style = Enum.EasingStyle[Settings.AnimationStyle] or Enum.EasingStyle.Cubic
-    local dir = Enum.EasingDirection[Settings.EasingDirection] or Enum.EasingDirection.InOut
-    
-    if SettingsPanel.Visible then
-        SettingsPanel.Size = UDim2.new(1, -24, 0, 0)
-        SettingsPanel.BackgroundTransparency = 1
-        TweenService:Create(SettingsPanel, TweenInfo.new(0.4, style, dir), {
-            Size = UDim2.new(1, -24, 0, 300),
-            BackgroundTransparency = 0
-        }):Play()
-    end
-end)
-
--- Extras Panel Toggle
-ExtrasButton.MouseButton1Click:Connect(function()
-    PlayClickSound()
-    
-    if SettingsPanel.Visible then
-        SettingsPanel.Visible = false
-    end
-    
-    ExtrasPanel.Visible = not ExtrasPanel.Visible
-    local style = Enum.EasingStyle[Settings.AnimationStyle] or Enum.EasingStyle.Cubic
-    local dir = Enum.EasingDirection[Settings.EasingDirection] or Enum.EasingDirection.InOut
-    
-    if ExtrasPanel.Visible then
-        ExtrasPanel.Size = UDim2.new(1, -24, 0, 0)
-        ExtrasPanel.BackgroundTransparency = 1
-        TweenService:Create(ExtrasPanel, TweenInfo.new(0.4, style, dir), {
-            Size = UDim2.new(1, -24, 0, 200),
-            BackgroundTransparency = 0
-        }):Play()
-    end
-end)
-
-CloseSettingsBtn.MouseButton1Click:Connect(function()
-    local style = Enum.EasingStyle[Settings.AnimationStyle] or Enum.EasingStyle.Cubic
-    local dir = Enum.EasingDirection[Settings.EasingDirection] or Enum.EasingDirection.InOut
-    
-    TweenService:Create(SettingsPanel, TweenInfo.new(0.3, style, dir), {
-        Size = UDim2.new(1, -24, 0, 0),
-        BackgroundTransparency = 1
-    }):Play()
-    
-    wait(0.3)
-    SettingsPanel.Visible = false
-end)
-
-CloseExtrasBtn.MouseButton1Click:Connect(function()
-    local style = Enum.EasingStyle[Settings.AnimationStyle] or Enum.EasingStyle.Cubic
-    local dir = Enum.EasingDirection[Settings.EasingDirection] or Enum.EasingDirection.InOut
-    
-    TweenService:Create(ExtrasPanel, TweenInfo.new(0.3, style, dir), {
-        Size = UDim2.new(1, -24, 0, 0),
-        BackgroundTransparency = 1
-    }):Play()
-    
-    wait(0.3)
-    ExtrasPanel.Visible = false
+TutorialToggle.MouseButton1Click:Connect(function()
+    UIElements.TutorialText.Visible = not UIElements.TutorialText.Visible
 end)
 
 CloseButton.MouseButton1Click:Connect(function()
-    PlayClickSound()
     StopRecording()
     StopPlayback()
-    
-    local style = Enum.EasingStyle[Settings.AnimationStyle] or Enum.EasingStyle.Cubic
-    TweenService:Create(MainFrame, TweenInfo.new(0.4, style, Enum.EasingDirection.In), {
-        Size = UDim2.new(0, 420, 0, 0),
-        BackgroundTransparency = 1
-    }):Play()
-    
-    wait(0.4)
     ScreenGui:Destroy()
 end)
 
@@ -1698,28 +2081,21 @@ local minimized = false
 MinButton.MouseButton1Click:Connect(function()
     PlayClickSound()
     minimized = not minimized
-    local style = Enum.EasingStyle[Settings.AnimationStyle] or Enum.EasingStyle.Cubic
-    local dir = Enum.EasingDirection[Settings.EasingDirection] or Enum.EasingDirection.InOut
-    
     if minimized then
-        TweenService:Create(MainFrame, TweenInfo.new(0.3, style, dir), {
-            Size = UDim2.new(0, 420, 0, 55)
+        TweenService:Create(MainFrame, TweenInfo.new(0.3, Enum.EasingStyle.Quart), {
+            Size = UDim2.new(0, 440, 0, 50)
         }):Play()
         ContentFrame.Visible = false
-        SettingsPanel.Visible = false
-        ExtrasPanel.Visible = false
+        if settingsOpen then ToggleSettings() end
     else
         ContentFrame.Visible = true
-        TweenService:Create(MainFrame, TweenInfo.new(0.3, style, dir), {
-            Size = UDim2.new(0, 420, 0, 580)
+        TweenService:Create(MainFrame, TweenInfo.new(0.3, Enum.EasingStyle.Quart), {
+            Size = UDim2.new(0, 440, 0, 550)
         }):Play()
     end
 end)
 
--- ═══════════════════════════════════════════════════════
--- DRAGGABLE FUNCTIONALITY
--- ═══════════════════════════════════════════════════════
-
+-- Draggable
 local dragging, dragInput, dragStart, startPos
 
 TitleBar.InputBegan:Connect(function(input)
@@ -1753,180 +2129,43 @@ end)
 -- STARTUP ANIMATION
 -- ═══════════════════════════════════════════════════════
 
-MainFrame.Size = UDim2.new(0, 420, 0, 0)
+MainFrame.Size = UDim2.new(0, 440, 0, 0)
 MainFrame.BackgroundTransparency = 1
-OuterGlow.ImageTransparency = 1
 
-TweenService:Create(MainFrame, TweenInfo.new(0.6, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-    Size = UDim2.new(0, 420, 0, 580),
+TweenService:Create(MainFrame, TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+    Size = UDim2.new(0, 440, 0, 550),
     BackgroundTransparency = 0
 }):Play()
 
-TweenService:Create(OuterGlow, TweenInfo.new(0.6), {
-    ImageTransparency = 0.7
-}):Play()
-
--- Moon pulse animation
+-- Fire icon pulse
 spawn(function()
     while ScreenGui.Parent do
-        local style = Enum.EasingStyle[Settings.AnimationStyle] or Enum.EasingStyle.Sine
-        TweenService:Create(MoonIcon, TweenInfo.new(1.5, style, Enum.EasingDirection.InOut), {
-            TextTransparency = 0.3,
-            TextSize = 30
+        TweenService:Create(FireIcon, TweenInfo.new(1.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {
+            Rotation = 5
         }):Play()
-        
-        TweenService:Create(OuterGlow, TweenInfo.new(1.5, style, Enum.EasingDirection.InOut), {
-            ImageTransparency = 0.5
-        }):Play()
-        
         wait(1.5)
-        
-        TweenService:Create(MoonIcon, TweenInfo.new(1.5, style, Enum.EasingDirection.InOut), {
-            TextTransparency = 0,
-            TextSize = 28
+        TweenService:Create(FireIcon, TweenInfo.new(1.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {
+            Rotation = -5
         }):Play()
-        
-        TweenService:Create(OuterGlow, TweenInfo.new(1.5, style, Enum.EasingDirection.InOut), {
+        wait(1.5)
+    end
+end)
+
+-- Glow pulse
+spawn(function()
+    while ScreenGui.Parent do
+        TweenService:Create(OuterGlow, TweenInfo.new(2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {
             ImageTransparency = 0.7
         }):Play()
-        
-        wait(1.5)
-    end
-end)
-
--- Animated accent lines pulsing
-spawn(function()
-    while ScreenGui.Parent do
-        local style = Enum.EasingStyle[Settings.AnimationStyle] or Enum.EasingStyle.Sine
-        TweenService:Create(AccentLine1, TweenInfo.new(2, style, Enum.EasingDirection.InOut), {
-            Position = UDim2.new(0, 0, 0, 100),
-            BackgroundTransparency = 0.3
-        }):Play()
-        
-        TweenService:Create(AccentLine2, TweenInfo.new(2, style, Enum.EasingDirection.InOut), {
-            Position = UDim2.new(1, -3, 0, 120),
-            BackgroundTransparency = 0.3
-        }):Play()
-        
         wait(2)
-        
-        TweenService:Create(AccentLine1, TweenInfo.new(2, style, Enum.EasingDirection.InOut), {
-            Position = UDim2.new(0, 0, 0, 60),
-            BackgroundTransparency = 0.7
+        TweenService:Create(OuterGlow, TweenInfo.new(2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {
+            ImageTransparency = 0.9
         }):Play()
-        
-        TweenService:Create(AccentLine2, TweenInfo.new(2, style, Enum.EasingDirection.InOut), {
-            Position = UDim2.new(1, -3, 0, 80),
-            BackgroundTransparency = 0.7
-        }):Play()
-        
         wait(2)
     end
 end)
 
--- Auto-resize canvas based on content
-ContentLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
-    local style = Enum.EasingStyle[Settings.AnimationStyle] or Enum.EasingStyle.Cubic
-    local dir = Enum.EasingDirection[Settings.EasingDirection] or Enum.EasingDirection.InOut
-    
-    TweenService:Create(ContentFrame, TweenInfo.new(0.3, style, dir), {
-        CanvasSize = UDim2.new(0, 0, 0, ContentLayout.AbsoluteContentSize.Y + 20)
-    }):Play()
-end)
-
--- Button hover effects
-local function AddButtonEffects(button)
-    button.MouseEnter:Connect(function()
-        local style = Enum.EasingStyle[Settings.AnimationStyle] or Enum.EasingStyle.Cubic
-        TweenService:Create(button, TweenInfo.new(0.15, style), {
-            Size = UDim2.new(button.Size.X.Scale, button.Size.X.Offset, 0, 42)
-        }):Play()
-    end)
-    
-    button.MouseLeave:Connect(function()
-        local style = Enum.EasingStyle[Settings.AnimationStyle] or Enum.EasingStyle.Cubic
-        TweenService:Create(button, TweenInfo.new(0.15, style), {
-            Size = UDim2.new(button.Size.X.Scale, button.Size.X.Offset, 0, 38)
-        }):Play()
-    end)
-end
-
--- Apply to all buttons
-for _, section in pairs(ContentFrame:GetChildren()) do
-    if section:IsA("Frame") then
-        for _, child in pairs(section:GetChildren()) do
-            if child:IsA("TextButton") then
-                AddButtonEffects(child)
-            end
-        end
-    end
-end
-
-AddButtonEffects(CloseButton)
-AddButtonEffects(MinButton)
-AddButtonEffects(SettingsButton)
-AddButtonEffects(ExtrasButton)
-
--- Keyboard shortcuts
-UserInputService.InputBegan:Connect(function(input, gameProcessed)
-    if gameProcessed then return end
-    
-    if input.KeyCode == Enum.KeyCode.R and UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then
-        if State.isRecording then
-            StopRecording()
-        else
-            StartRecording()
-        end
-    end
-    
-    if input.KeyCode == Enum.KeyCode.P and UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then
-        if State.isPlaying then
-            StopPlayback()
-        else
-            PlayAnimation()
-        end
-    end
-    
-    if input.KeyCode == Enum.KeyCode.S and UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then
-        SettingsPanel.Visible = not SettingsPanel.Visible
-    end
-    
-    if input.KeyCode == Enum.KeyCode.Escape then
-        if SettingsPanel.Visible then
-            SettingsPanel.Visible = false
-        elseif ExtrasPanel.Visible then
-            ExtrasPanel.Visible = false
-        end
-    end
-end)
-
--- ═══════════════════════════════════════════════════════
--- CONSOLE OUTPUT
--- ═══════════════════════════════════════════════════════
-
 print("═══════════════════════════════════════")
-print("🌓 Moon Objects Animator Lite v1.0 Loaded!")
+print("🔥 Moon Objects Animator Lite v3.0 Loaded!")
+print("🔥 Orange Theme Edition")
 print("═══════════════════════════════════════")
-print("✨ Features:")
-print("  • Multi-language support (EN, PT, ES, RU)")
-print("  • Real-time FPS counter")
-print("  • Blender-quality interpolation")
-print("  • Multiple animation styles")
-print("  • Button interaction sounds")
-print("  • Server optimization tools")
-print("═══════════════════════════════════════")
-print("🎨 Current Settings:")
-print("  • Language: " .. Settings.Language)
-print("  • Animation Style: " .. Settings.AnimationStyle)
-print("  • Easing Direction: " .. Settings.EasingDirection)
-print("═══════════════════════════════════════")
-print("🎮 Keyboard Shortcuts:")
-print("  • Ctrl+R: Start/Stop Recording")
-print("  • Ctrl+P: Play/Stop Animation")
-print("  • Ctrl+S: Open Settings")
-print("  • ESC: Close Panels")
-print("═══════════════════════════════════════")
-
--- Show welcome notification
-task.wait(1)
-ShowNotification("🌓 Welcome to Moon Objects Animator Lite v1.0!\nPress Ctrl+S for settings", 4)
